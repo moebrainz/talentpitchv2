@@ -20,7 +20,7 @@ jobs:
         env:
           POSTGRES_USER: unboxtalent
           POSTGRES_PASSWORD: unboxtalent
-        ports: ['5432:5432']
+        ports: ['5436:5432']
         options: --health-cmd "pg_isready -U unboxtalent" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,7 @@ jobs:
         env:
           POSTGRES_USER: unboxtalent
           POSTGRES_PASSWORD: unboxtalent
-        ports: ['5432:5432']
+        ports: ['5436:5432']
         options: --health-cmd "pg_isready -U unboxtalent" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,7 +61,7 @@ jobs:
           psql "$SERVER/postgres" -c 'CREATE DATABASE restored'
           SOURCE_DATABASE_URL=$SERVER/unboxtalent_e2e TARGET_DATABASE_URL=$SERVER/restored scripts/check-restore.sh
         env:
-          SERVER: postgresql://unboxtalent:unboxtalent@localhost:5432
+          SERVER: postgresql://unboxtalent:unboxtalent@localhost:5436
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
