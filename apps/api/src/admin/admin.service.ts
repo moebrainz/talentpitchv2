@@ -285,7 +285,10 @@ export class AdminService {
   }
 
   async moderate(actor: SessionUser, id: string, body: z.infer<typeof mediaModerationSchema>): Promise<void> {
-    const row = await this.prisma.mediaAsset.findFirst({ where: { id, purpose: { not: 'EVIDENCE' } } });
+    const row = await this.prisma.mediaAsset.findFirst({
+      where: { id, purpose: { not: 'EVIDENCE' } },
+      include: { athlete: { select: { publicId: true, userId: true } } },
+    });
     if (!row) throw notFound('That item');
     if (row.ownerId === actor.id) throw forbidden('You cannot review your own upload.');
     await this.prisma.mediaAsset.update({
@@ -309,7 +312,7 @@ export class AdminService {
     await this.notifications.notify(row.ownerId, {
       title: body.state === 'APPROVED' ? `Your ${what} was approved` : `Your ${what} was not approved`,
       body: body.reason ?? 'It now appears on the profile.',
-      href: '/athlete/media',
+      href: row.athlete && row.athlete.userId !== row.ownerId ? `/guardian/athletes/${row.athlete.publicId}/media` : '/athlete/media',
       email: body.state === 'REJECTED',
     });
   }

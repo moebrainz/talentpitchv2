@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Design tokens. Pages use these names; no colour or radius is written anywhere else. */
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-pitch-950: #052118;
+  --color-pitch-900: #07301f;
+  --color-pitch-800: #0a4430;
+  --color-pitch-700: #0b5a3c;
+  --color-pitch-600: #0f7049;
+  --color-pitch-500: #17895c;
+  --color-pitch-300: #86cfab;
+  --color-pitch-100: #d5eee0;
+  --color-pitch-50: #edf8f2;
+
+  --color-court-700: #a83f0c;
+  --color-court-500: #d9591c;
+  --color-court-300: #f5b58f;
+  --color-court-100: #fde5d8;
+  --color-court-50: #fef4ee;
+
+  --color-ink: #151b18;
+  --color-muted: #55605a;
+  --color-line: #dde2df;
+  --color-field: #87928c;
+  --color-wash: #f4f6f5;
+
+  --color-danger-700: #a3201d;
+  --color-danger-50: #fdefee;
+  --color-info-700: #24529b;
+  --color-info-50: #edf3fc;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+  --shadow-raised: 0 1px 2px rgb(5 33 24 / 0.06), 0 8px 24px -12px rgb(5 33 24 / 0.18);
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.12;
+  }
+  /* Archivo's wide cut gives headings the feel of shirt lettering without a second typeface. */
+  h1,
+  h2 {
+    font-stretch: 114%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    font-weight: 680;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-info-700);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: white;
+  }
+  button,
+  summary,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: var(--color-pitch-300);
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

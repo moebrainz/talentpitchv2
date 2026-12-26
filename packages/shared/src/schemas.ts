@@ -293,6 +293,8 @@ export const connectionActionSchema = z
   })
   .refine((v) => v.action !== 'REPORT' || v.message, { message: 'Tell us what happened', path: ['message'] });
 
+export const connectionQuery = z.object({ direction: blank(z.enum(['SENT', 'RECEIVED', 'GUARDIAN'])), page });
+
 // ---- Reports ----
 export const reportSchema = z.object({
   subjectType: z.enum(c.REPORT_SUBJECTS),

@@ -70,15 +70,14 @@ export class ConnectionsService {
     });
   }
 
-  async list(user: SessionUser, page: number): Promise<Paged<ConnectionDto>> {
-    const where: Prisma.ConnectionRequestWhereInput = {
-      OR: [
-        { scout: { userId: user.id } },
-        // A minor only sees a request once their guardian has approved it.
-        { athlete: { userId: user.id }, guardianDecision: { in: ['NOT_REQUIRED', 'APPROVED'] } },
-        { guardianId: user.id },
-      ],
+  async list(user: SessionUser, page: number, direction?: Direction): Promise<Paged<ConnectionDto>> {
+    const own: Record<Direction, Prisma.ConnectionRequestWhereInput> = {
+      SENT: { scout: { userId: user.id } },
+      // A minor only sees a request once their guardian has approved it.
+      RECEIVED: { athlete: { userId: user.id }, guardianDecision: { in: ['NOT_REQUIRED', 'APPROVED'] } },
+      GUARDIAN: { guardianId: user.id },
     };
+    const where = direction ? own[direction] : { OR: Object.values(own) };
     const [rows, total] = await Promise.all([
       this.prisma.connectionRequest.findMany({ where, include, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], ...skipTake(page, PAGE_SIZE) }),
       this.prisma.connectionRequest.count({ where }),

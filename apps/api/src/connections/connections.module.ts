@@ -1,6 +1,6 @@
 import { Controller, Get, Module, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { connectionActionSchema, createConnectionSchema, pageSchema } from '@unboxtalent/shared';
+import { connectionActionSchema, connectionQuery, createConnectionSchema } from '@unboxtalent/shared';
 import type { z } from 'zod';
 import { AthletesModule } from '../athletes/athletes.module.js';
 import { CurrentUser, Roles } from '../auth/decorators.js';
@@ -23,8 +23,8 @@ export class ConnectionsController {
   }
 
   @Get()
-  list(@CurrentUser() user: SessionUser, @ZQuery(pageSchema) { page }: z.infer<typeof pageSchema>) {
-    return this.connections.list(user, page);
+  list(@CurrentUser() user: SessionUser, @ZQuery(connectionQuery) { page, direction }: z.infer<typeof connectionQuery>) {
+    return this.connections.list(user, page, direction);
   }
 
   @Patch(':id')
