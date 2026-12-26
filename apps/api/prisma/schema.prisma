@@ -1,0 +1,1022 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ATHLETE
+  SCOUT
+  GUARDIAN
+  ORG_REP
+  ADMIN
+}
+
+enum AdminPermission {
+  SUPPORT
+  VERIFICATION
+  MODERATION
+  SUPER
+}
+
+enum UserStatus {
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  DELETED
+}
+
+enum AthleteStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUIRED
+  PUBLISHED
+  DEACTIVATED
+  RESTRICTED
+}
+
+enum Visibility {
+  PUBLIC
+  VERIFIED_SCOUTS
+  PRIVATE
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  IN_REVIEW
+  MORE_INFO_REQUIRED
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+enum VerificationType {
+  PROFILE_PUBLICATION
+  ATHLETE_IDENTITY
+  TEAM_HISTORY
+  STATISTICS
+  ACHIEVEMENT
+  SCOUT_IDENTITY
+  ORGANISATION
+}
+
+enum Foot {
+  LEFT
+  RIGHT
+  BOTH
+}
+
+enum Hand {
+  LEFT
+  RIGHT
+}
+
+enum TeamType {
+  CLUB
+  ACADEMY
+  COMMUNITY
+  SCHOOL
+  REPRESENTATIVE
+}
+
+enum CompetitionLevel {
+  GRASSROOTS
+  SCHOOL
+  ACADEMY
+  STATE
+  NATIONAL
+  PROFESSIONAL
+  INTERNATIONAL
+}
+
+enum MetricValueType {
+  INTEGER
+  DECIMAL
+  PERCENT
+}
+
+enum StatSource {
+  SELF_REPORTED
+  MATCH_REPORT
+  TEAM_RECORD
+  COMPETITION_RECORD
+  MEDIA_REPORT
+}
+
+enum MediaType {
+  PHOTO
+  VIDEO
+  DOCUMENT
+}
+
+enum MediaPurpose {
+  PROFILE_PHOTO
+  GALLERY
+  HIGHLIGHT
+  EVIDENCE
+}
+
+enum ModerationState {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
+enum OrganisationType {
+  CLUB
+  ACADEMY
+  FEDERATION
+  AGENCY
+  SCHOOL
+  INDEPENDENT
+  OTHER
+}
+
+enum ConnectionPurpose {
+  ASSESSMENT
+  TRIAL
+  ACADEMY_PLACE
+  INFORMATION
+  OTHER
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+  REPORTED
+}
+
+enum GuardianDecision {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum ConsentStatus {
+  PENDING
+  GRANTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum GuardianRelationshipType {
+  PARENT
+  LEGAL_GUARDIAN
+  OTHER_CARER
+}
+
+enum ReportSubject {
+  ATHLETE
+  SCOUT
+  MEDIA
+  CONNECTION
+  ACCOUNT
+}
+
+enum ReportCategory {
+  SAFEGUARDING
+  IMPERSONATION
+  SCAM
+  HARASSMENT
+  INACCURATE
+  INAPPROPRIATE_CONTENT
+  CORRECTION_REQUEST
+  APPEAL
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+// ---------------------------------------------------------------- Identity
+// User, Session, Account and Verification follow the field names Better Auth expects.
+
+model User {
+  id                  String     @id @default(uuid()) @db.Uuid
+  name                String
+  email               String     @unique
+  emailVerified       Boolean    @default(false)
+  image               String?
+  signupRole          String?
+  status              UserStatus @default(ACTIVE)
+  statusReason        String?
+  deletionRequestedAt DateTime?  @db.Timestamptz
+  createdAt           DateTime   @default(now()) @db.Timestamptz
+  updatedAt           DateTime   @updatedAt @db.Timestamptz
+
+  sessions        Session[]
+  accounts        Account[]
+  roles           UserRole[]
+  adminGrants     AdminGrant[]
+  athlete         Athlete?
+  scoutProfile    ScoutProfile?
+  guardianOf      GuardianRelationship[]
+  notifications   Notification[]
+  media           MediaAsset[]
+  submittedCases  VerificationCase[]     @relation("submitter")
+  reviewedCases   VerificationCase[]     @relation("reviewer")
+  reportsMade     Report[]               @relation("reporter")
+  reportsAbout    Report[]               @relation("subjectUser")
+  reportsAssigned Report[]               @relation("assignee")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @db.Timestamptz
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  updatedAt  DateTime @updatedAt @db.Timestamptz
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+model UserRole {
+  userId    String   @db.Uuid
+  role      Role
+  createdAt DateTime @default(now()) @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@map("user_roles")
+}
+
+model AdminGrant {
+  userId     String          @db.Uuid
+  permission AdminPermission
+  createdAt  DateTime        @default(now()) @db.Timestamptz
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permission])
+  @@map("admin_grants")
+}
+
+// ---------------------------------------------------------------- Reference data
+
+model Country {
+  id      String   @id @default(uuid()) @db.Uuid
+  code    String   @unique @db.Char(2)
+  name    String
+  active  Boolean  @default(true)
+  regions Region[]
+
+  athletes      Athlete[]
+  teams         Team[]
+  competitions  Competition[]
+  organisations Organisation[]
+  scouts        ScoutProfile[]
+
+  @@map("countries")
+}
+
+model Region {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  active    Boolean   @default(true)
+  countryId String    @db.Uuid
+  country   Country   @relation(fields: [countryId], references: [id])
+  athletes  Athlete[]
+
+  @@unique([countryId, name])
+  @@map("regions")
+}
+
+model Sport {
+  id           String                    @id
+  name         String
+  sortOrder    Int                       @default(0)
+  positions    Position[]
+  metrics      MetricDefinition[]
+  competitions Competition[]
+  teams        Team[]
+  athletes     AthleteSport[]
+  history      AthleteTeamHistory[]
+  statistics   AthleteSeasonStatistics[]
+  achievements Achievement[]
+  media        MediaAsset[]
+
+  @@map("sports")
+}
+
+model Position {
+  id        String            @id @default(uuid()) @db.Uuid
+  sportId   String
+  code      String
+  name      String
+  group     String
+  /// Where the position sits on the playing-area diagram, as percentages. Null hides the marker.
+  mapX      Int?
+  mapY      Int?
+  sortOrder Int               @default(0)
+  active    Boolean           @default(true)
+  sport     Sport             @relation(fields: [sportId], references: [id])
+  athletes  AthletePosition[]
+
+  @@unique([sportId, code])
+  @@map("positions")
+}
+
+model MetricDefinition {
+  id         String           @id @default(uuid()) @db.Uuid
+  sportId    String
+  key        String
+  name       String
+  shortLabel String
+  valueType  MetricValueType  @default(INTEGER)
+  maxValue   Int
+  sortOrder  Int              @default(0)
+  active     Boolean          @default(true)
+  sport      Sport            @relation(fields: [sportId], references: [id])
+  values     StatisticValue[]
+
+  @@unique([sportId, key])
+  @@map("metric_definitions")
+}
+
+model Competition {
+  id         String                    @id @default(uuid()) @db.Uuid
+  sportId    String
+  name       String
+  organiser  String?
+  countryId  String?                   @db.Uuid
+  level      CompetitionLevel
+  active     Boolean                   @default(true)
+  sport      Sport                     @relation(fields: [sportId], references: [id])
+  country    Country?                  @relation(fields: [countryId], references: [id])
+  statistics AthleteSeasonStatistics[]
+
+  @@unique([sportId, name])
+  @@index([level])
+  @@map("competitions")
+}
+
+model Season {
+  id         String                    @id @default(uuid()) @db.Uuid
+  name       String                    @unique
+  startDate  DateTime                  @db.Date
+  endDate    DateTime                  @db.Date
+  active     Boolean                   @default(true)
+  statistics AthleteSeasonStatistics[]
+
+  @@map("seasons")
+}
+
+model Team {
+  id             String                    @id @default(uuid()) @db.Uuid
+  sportId        String
+  name           String
+  normalizedName String
+  type           TeamType
+  countryId      String                    @db.Uuid
+  active         Boolean                   @default(true)
+  createdAt      DateTime                  @default(now()) @db.Timestamptz
+  sport          Sport                     @relation(fields: [sportId], references: [id])
+  country        Country                   @relation(fields: [countryId], references: [id])
+  history        AthleteTeamHistory[]
+  statistics     AthleteSeasonStatistics[]
+
+  @@unique([sportId, countryId, type, normalizedName])
+  @@index([normalizedName(ops: raw("gin_trgm_ops"))], type: Gin, map: "teams_name_trgm")
+  @@map("teams")
+}
+
+// ---------------------------------------------------------------- Athletes
+
+model Athlete {
+  id           String        @id @default(uuid()) @db.Uuid
+  publicId     String        @unique
+  userId       String        @unique @db.Uuid
+  displayName  String
+  bio          String?
+  countryId    String        @db.Uuid
+  regionId     String?       @db.Uuid
+  city         String?
+  status       AthleteStatus @default(DRAFT)
+  statusReason String?
+  visibility   Visibility    @default(VERIFIED_SCOUTS)
+  hiddenFields String[]      @default(["city"])
+  completeness Int           @default(0)
+  featured     Boolean       @default(false)
+  /// True for seeded demonstration profiles, which are labelled as samples wherever they appear.
+  isSample     Boolean       @default(false)
+  /// Set the first time a reviewer approves the profile. Lets a deactivated profile return without a new review.
+  approvedAt   DateTime?     @db.Timestamptz
+  publishedAt  DateTime?     @db.Timestamptz
+  createdAt    DateTime      @default(now()) @db.Timestamptz
+  updatedAt    DateTime      @updatedAt @db.Timestamptz
+
+  user         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country      Country                   @relation(fields: [countryId], references: [id])
+  region       Region?                   @relation(fields: [regionId], references: [id])
+  private      AthletePrivate?
+  sports       AthleteSport[]
+  positions    AthletePosition[]
+  football     FootballProfile?
+  basketball   BasketballProfile?
+  career       AthleteTeamHistory[]
+  statistics   AthleteSeasonStatistics[]
+  achievements Achievement[]
+  media        MediaAsset[]
+  guardians    GuardianRelationship[]
+  cases        VerificationCase[]
+  views        ProfileView[]
+  shortlisted  ShortlistAthlete[]
+  compared     ComparisonAthlete[]
+  notes        EvaluationNote[]
+  connections  ConnectionRequest[]
+  blocks       Block[]
+  reports      Report[]
+
+  @@index([status, visibility, updatedAt(sort: Desc), id])
+  @@index([countryId, regionId])
+  @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin, map: "athletes_name_trgm")
+  @@map("athletes")
+}
+
+/// Personal data that never leaves the owner, guardian and reviewer views.
+model AthletePrivate {
+  athleteId   String   @id @db.Uuid
+  dateOfBirth DateTime @db.Date
+  athlete     Athlete  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([dateOfBirth])
+  @@map("athlete_private")
+}
+
+model AthleteSport {
+  athleteId String  @db.Uuid
+  sportId   String
+  isPrimary Boolean @default(false)
+  athlete   Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sport     Sport   @relation(fields: [sportId], references: [id])
+
+  @@id([athleteId, sportId])
+  @@index([sportId])
+  @@map("athlete_sports")
+}
+
+model AthletePosition {
+  athleteId  String   @db.Uuid
+  positionId String   @db.Uuid
+  isPrimary  Boolean  @default(false)
+  athlete    Athlete  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  position   Position @relation(fields: [positionId], references: [id])
+
+  @@id([athleteId, positionId])
+  @@index([positionId])
+  @@map("athlete_positions")
+}
+
+model FootballProfile {
+  athleteId     String  @id @db.Uuid
+  preferredFoot Foot
+  heightCm      Int?
+  athlete       Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([preferredFoot])
+  @@map("football_profiles")
+}
+
+model BasketballProfile {
+  athleteId    String  @id @db.Uuid
+  heightCm     Int?
+  wingspanCm   Int?
+  shootingHand Hand?
+  athlete      Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([heightCm])
+  @@map("basketball_profiles")
+}
+
+model AthleteTeamHistory {
+  id           String             @id @default(uuid()) @db.Uuid
+  athleteId    String             @db.Uuid
+  sportId      String
+  teamId       String             @db.Uuid
+  role         String?
+  startDate    DateTime           @db.Date
+  endDate      DateTime?          @db.Date
+  verification VerificationStatus @default(NOT_SUBMITTED)
+  createdAt    DateTime           @default(now()) @db.Timestamptz
+  updatedAt    DateTime           @updatedAt @db.Timestamptz
+  athlete      Athlete            @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sport        Sport              @relation(fields: [sportId], references: [id])
+  team         Team               @relation(fields: [teamId], references: [id])
+  cases        VerificationCase[]
+
+  @@index([athleteId])
+  @@index([teamId])
+  @@map("athlete_team_history")
+}
+
+model AthleteSeasonStatistics {
+  id              String             @id @default(uuid()) @db.Uuid
+  athleteId       String             @db.Uuid
+  sportId         String
+  seasonId        String             @db.Uuid
+  competitionId   String             @db.Uuid
+  teamId          String             @db.Uuid
+  sourceType      StatSource         @default(SELF_REPORTED)
+  sourceReference String?
+  context         String?
+  verification    VerificationStatus @default(NOT_SUBMITTED)
+  reviewerId      String?            @db.Uuid
+  reviewedAt      DateTime?          @db.Timestamptz
+  submittedAt     DateTime           @default(now()) @db.Timestamptz
+  updatedAt       DateTime           @updatedAt @db.Timestamptz
+  athlete         Athlete            @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sport           Sport              @relation(fields: [sportId], references: [id])
+  season          Season             @relation(fields: [seasonId], references: [id])
+  competition     Competition        @relation(fields: [competitionId], references: [id])
+  team            Team               @relation(fields: [teamId], references: [id])
+  values          StatisticValue[]
+  cases           VerificationCase[]
+
+  @@unique([athleteId, seasonId, competitionId, teamId])
+  @@index([competitionId])
+  @@map("athlete_season_statistics")
+}
+
+model StatisticValue {
+  statisticsId String                  @db.Uuid
+  metricId     String                  @db.Uuid
+  value        Decimal                 @db.Decimal(10, 2)
+  statistics   AthleteSeasonStatistics @relation(fields: [statisticsId], references: [id], onDelete: Cascade)
+  metric       MetricDefinition        @relation(fields: [metricId], references: [id])
+
+  @@id([statisticsId, metricId])
+  @@index([metricId, value])
+  @@map("statistic_values")
+}
+
+model Achievement {
+  id           String             @id @default(uuid()) @db.Uuid
+  athleteId    String             @db.Uuid
+  sportId      String
+  title        String
+  issuer       String?
+  year         Int
+  description  String?
+  verification VerificationStatus @default(NOT_SUBMITTED)
+  createdAt    DateTime           @default(now()) @db.Timestamptz
+  updatedAt    DateTime           @updatedAt @db.Timestamptz
+  athlete      Athlete            @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sport        Sport              @relation(fields: [sportId], references: [id])
+  cases        VerificationCase[]
+
+  @@index([athleteId])
+  @@map("achievements")
+}
+
+model MediaAsset {
+  id               String                 @id @default(uuid()) @db.Uuid
+  ownerId          String                 @db.Uuid
+  athleteId        String?                @db.Uuid
+  sportId          String?
+  type             MediaType
+  purpose          MediaPurpose
+  storageKey       String?                @unique
+  thumbKey         String?
+  mimeType         String?
+  sizeBytes        Int?
+  fileName         String?
+  provider         VideoProvider?
+  providerVideoId  String?
+  title            String?
+  description      String?
+  eventDate        DateTime?              @db.Date
+  competitionName  String?
+  moderation       ModerationState        @default(PENDING)
+  moderationReason String?
+  moderatedById    String?                @db.Uuid
+  moderatedAt      DateTime?              @db.Timestamptz
+  rightsConfirmed  DateTime?              @db.Timestamptz
+  rightsVersion    String?
+  createdAt        DateTime               @default(now()) @db.Timestamptz
+  owner            User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  athlete          Athlete?               @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  sport            Sport?                 @relation(fields: [sportId], references: [id])
+  evidenceFor      VerificationEvidence[]
+  reports          Report[]
+
+  @@index([athleteId, type, moderation])
+  @@index([moderation, createdAt])
+  @@index([ownerId])
+  @@map("media_assets")
+}
+
+model GuardianRelationship {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  athleteId               String                   @db.Uuid
+  guardianId              String?                  @db.Uuid
+  invitedName             String
+  invitedEmail            String
+  relationship            GuardianRelationshipType
+  status                  ConsentStatus            @default(PENDING)
+  tokenHash               String?                  @unique
+  tokenExpiresAt          DateTime?                @db.Timestamptz
+  consentVersion          String?
+  allowPublicProfile      Boolean                  @default(false)
+  allowConnectionRequests Boolean                  @default(false)
+  decidedAt               DateTime?                @db.Timestamptz
+  withdrawnAt             DateTime?                @db.Timestamptz
+  createdAt               DateTime                 @default(now()) @db.Timestamptz
+  updatedAt               DateTime                 @updatedAt @db.Timestamptz
+  athlete                 Athlete                  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  guardian                User?                    @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+
+  @@index([athleteId, status])
+  @@index([guardianId, status])
+  @@map("guardian_relationships")
+}
+
+// ---------------------------------------------------------------- Verification
+
+model VerificationCase {
+  id             String             @id @default(uuid()) @db.Uuid
+  type           VerificationType
+  status         VerificationStatus @default(PENDING)
+  submitterId    String             @db.Uuid
+  athleteId      String?            @db.Uuid
+  scoutProfileId String?            @db.Uuid
+  organisationId String?            @db.Uuid
+  teamHistoryId  String?            @db.Uuid
+  statisticsId   String?            @db.Uuid
+  achievementId  String?            @db.Uuid
+  note           String?
+  evidenceUrl    String?
+  reviewerId     String?            @db.Uuid
+  reasonCode     String?
+  decisionNote   String?
+  internalNote   String?
+  previousCaseId String?            @db.Uuid
+  submittedAt    DateTime           @default(now()) @db.Timestamptz
+  decidedAt      DateTime?          @db.Timestamptz
+  updatedAt      DateTime           @updatedAt @db.Timestamptz
+
+  submitter    User                     @relation("submitter", fields: [submitterId], references: [id], onDelete: Cascade)
+  reviewer     User?                    @relation("reviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  athlete      Athlete?                 @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  scoutProfile ScoutProfile?            @relation(fields: [scoutProfileId], references: [id], onDelete: Cascade)
+  organisation Organisation?            @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  teamHistory  AthleteTeamHistory?      @relation(fields: [teamHistoryId], references: [id], onDelete: Cascade)
+  statistics   AthleteSeasonStatistics? @relation(fields: [statisticsId], references: [id], onDelete: Cascade)
+  achievement  Achievement?             @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  previousCase VerificationCase?        @relation("resubmission", fields: [previousCaseId], references: [id], onDelete: SetNull)
+  resubmitted  VerificationCase[]       @relation("resubmission")
+  evidence     VerificationEvidence[]
+  events       VerificationEvent[]
+
+  @@index([status, submittedAt])
+  @@index([athleteId, type])
+  @@index([submitterId])
+  @@map("verification_cases")
+}
+
+model VerificationEvidence {
+  caseId  String           @db.Uuid
+  mediaId String           @db.Uuid
+  case    VerificationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  media   MediaAsset       @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([caseId, mediaId])
+  @@map("verification_evidence")
+}
+
+model VerificationEvent {
+  id         String             @id @default(uuid()) @db.Uuid
+  caseId     String             @db.Uuid
+  actorId    String?            @db.Uuid
+  toStatus   VerificationStatus
+  reasonCode String?
+  note       String?
+  createdAt  DateTime           @default(now()) @db.Timestamptz
+  case       VerificationCase   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+  @@map("verification_events")
+}
+
+// ---------------------------------------------------------------- Scouts
+
+model Organisation {
+  id             String             @id @default(uuid()) @db.Uuid
+  name           String
+  normalizedName String
+  type           OrganisationType
+  countryId      String             @db.Uuid
+  website        String?
+  verification   VerificationStatus @default(NOT_SUBMITTED)
+  createdAt      DateTime           @default(now()) @db.Timestamptz
+  updatedAt      DateTime           @updatedAt @db.Timestamptz
+  country        Country            @relation(fields: [countryId], references: [id])
+  scouts         ScoutProfile[]
+  cases          VerificationCase[]
+
+  @@unique([countryId, normalizedName])
+  @@map("organisations")
+}
+
+model ScoutProfile {
+  id             String              @id @default(uuid()) @db.Uuid
+  publicId       String              @unique
+  userId         String              @unique @db.Uuid
+  fullName       String
+  jobTitle       String
+  bio            String?
+  countryId      String              @db.Uuid
+  sports         String[]
+  organisationId String              @db.Uuid
+  verification   VerificationStatus  @default(NOT_SUBMITTED)
+  verifiedUntil  DateTime?           @db.Timestamptz
+  createdAt      DateTime            @default(now()) @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @db.Timestamptz
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country        Country             @relation(fields: [countryId], references: [id])
+  organisation   Organisation        @relation(fields: [organisationId], references: [id])
+  cases          VerificationCase[]
+  shortlists     Shortlist[]
+  comparisons    Comparison[]
+  notes          EvaluationNote[]
+  connections    ConnectionRequest[]
+  blocks         Block[]
+
+  @@index([organisationId])
+  @@map("scout_profiles")
+}
+
+model Shortlist {
+  id        String             @id @default(uuid()) @db.Uuid
+  ownerId   String             @db.Uuid
+  name      String
+  createdAt DateTime           @default(now()) @db.Timestamptz
+  updatedAt DateTime           @updatedAt @db.Timestamptz
+  owner     ScoutProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  athletes  ShortlistAthlete[]
+
+  @@unique([ownerId, name])
+  @@map("shortlists")
+}
+
+model ShortlistAthlete {
+  shortlistId String    @db.Uuid
+  athleteId   String    @db.Uuid
+  note        String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  shortlist   Shortlist @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  athlete     Athlete   @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@id([shortlistId, athleteId])
+  @@index([athleteId])
+  @@map("shortlist_athletes")
+}
+
+model Comparison {
+  id        String              @id @default(uuid()) @db.Uuid
+  ownerId   String              @db.Uuid
+  name      String
+  sportId   String
+  createdAt DateTime            @default(now()) @db.Timestamptz
+  owner     ScoutProfile        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  athletes  ComparisonAthlete[]
+
+  @@index([ownerId])
+  @@map("comparisons")
+}
+
+model ComparisonAthlete {
+  comparisonId String     @db.Uuid
+  athleteId    String     @db.Uuid
+  comparison   Comparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+  athlete      Athlete    @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@id([comparisonId, athleteId])
+  @@map("comparison_athletes")
+}
+
+model EvaluationNote {
+  id             String       @id @default(uuid()) @db.Uuid
+  authorId       String       @db.Uuid
+  athleteId      String       @db.Uuid
+  /// Set only when the note is shared, and fixed to the author's organisation at that time.
+  organisationId String?      @db.Uuid
+  body           String
+  createdAt      DateTime     @default(now()) @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @db.Timestamptz
+  author         ScoutProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  athlete        Athlete      @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([athleteId])
+  @@index([authorId])
+  @@index([organisationId])
+  @@map("evaluation_notes")
+}
+
+model ConnectionRequest {
+  id               String            @id @default(uuid()) @db.Uuid
+  scoutId          String            @db.Uuid
+  athleteId        String            @db.Uuid
+  organisationName String
+  purpose          ConnectionPurpose
+  message          String
+  status           ConnectionStatus  @default(PENDING)
+  guardianDecision GuardianDecision  @default(NOT_REQUIRED)
+  guardianId       String?           @db.Uuid
+  guardianAt       DateTime?         @db.Timestamptz
+  responseMessage  String?
+  contactLabel     String?
+  contactEmail     String?
+  scoutEmail       String?
+  respondedAt      DateTime?         @db.Timestamptz
+  expiresAt        DateTime          @db.Timestamptz
+  createdAt        DateTime          @default(now()) @db.Timestamptz
+  updatedAt        DateTime          @updatedAt @db.Timestamptz
+  scout            ScoutProfile      @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  athlete          Athlete           @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  reports          Report[]
+
+  @@index([scoutId, createdAt])
+  @@index([athleteId, createdAt])
+  @@index([status, expiresAt])
+  @@map("connection_requests")
+}
+
+model Block {
+  athleteId String       @db.Uuid
+  scoutId   String       @db.Uuid
+  createdAt DateTime     @default(now()) @db.Timestamptz
+  athlete   Athlete      @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  scout     ScoutProfile @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+
+  @@id([athleteId, scoutId])
+  @@map("blocks")
+}
+
+// ---------------------------------------------------------------- Operations
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model Report {
+  id             String             @id @default(uuid()) @db.Uuid
+  reporterId     String?            @db.Uuid
+  reporterEmail  String?
+  subjectType    ReportSubject
+  subjectUserId  String?            @db.Uuid
+  athleteId      String?            @db.Uuid
+  mediaId        String?            @db.Uuid
+  connectionId   String?            @db.Uuid
+  category       ReportCategory
+  description    String
+  status         ReportStatus       @default(OPEN)
+  assigneeId     String?            @db.Uuid
+  resolutionNote String?
+  resolvedAt     DateTime?          @db.Timestamptz
+  createdAt      DateTime           @default(now()) @db.Timestamptz
+  updatedAt      DateTime           @updatedAt @db.Timestamptz
+  reporter       User?              @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  subjectUser    User?              @relation("subjectUser", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  assignee       User?              @relation("assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  athlete        Athlete?           @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  media          MediaAsset?        @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  connection     ConnectionRequest? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+
+  @@index([status, category, createdAt])
+  @@map("reports")
+}
+
+/// Append-only. Rows keep the actor id after an account is purged, so no foreign key.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
+  @@index([entityId])
+  @@index([actorId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model ProfileView {
+  id         String   @id @default(uuid()) @db.Uuid
+  athleteId  String   @db.Uuid
+  /// Keyed hash of the viewer and the day. It cannot be turned back into a person.
+  viewerKey  String
+  byScout    Boolean
+  fromSearch Boolean  @default(false)
+  day        DateTime @db.Date
+  athlete    Athlete  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@unique([athleteId, viewerKey, day])
+  @@index([day])
+  @@map("profile_views")
+}
+
+/// Counts only. Never store who did it.
+model DailyCounter {
+  day   DateTime @db.Date
+  name  String
+  count Int      @default(0)
+
+  @@id([day, name])
+  @@map("daily_counters")
+}
+
+model EmailOutbox {
+  id            String    @id @default(uuid()) @db.Uuid
+  to            String
+  subject       String
+  /// Cleared once sent, because messages can carry one-time links.
+  body          String?
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz
+  sentAt        DateTime? @db.Timestamptz
+  failedAt      DateTime? @db.Timestamptz
+  lastError     String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+
+  @@index([sentAt, failedAt, nextAttemptAt])
+  @@map("email_outbox")
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("site_settings")
+}
