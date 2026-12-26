@@ -33,3 +33,7 @@ export function toQuery(params: Record<string, string | string[] | number | unde
   const result = query.toString();
   return result ? `?${result}` : '';
 }
+
+export type Option = { value: string; label: string };
+/** Turns a record of labels into choices for a form field. */
+export const toOptions = (labels: Record<string, string>): Option[] => Object.entries(labels).map(([value, label]) => ({ value, label }));

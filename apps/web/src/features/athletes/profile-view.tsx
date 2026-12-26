@@ -28,16 +28,22 @@ function StatisticsTable({ sport, rows }: { sport: SportId; rows: StatisticsDto[
   // Only figures somebody entered become columns, and a gap is shown as a gap.
   const metrics = [...new Map(rows.flatMap((row) => row.values.map((value) => [value.key, value] as const))).values()];
   return (
-    <Table caption={`${SPORT_LABELS[sport]} statistics by season and competition`} head={['Season', 'Competition', 'Team', ...metrics.map((metric) => metric.name), 'Source']}>
+    <Table caption={`${SPORT_LABELS[sport]} statistics by season and competition`} head={['Season', 'Competition', 'Team', ...metrics.map((metric) => metric.name)]}>
       {rows.map((row) => (
         <tr key={row.id}>
           <th scope="row" className="border-t border-line px-4 py-3 align-top font-semibold whitespace-nowrap">
             {row.season}
           </th>
-          <td className="min-w-44">
+          <td className="min-w-52">
             {row.competition}
             <span className="block text-sm text-muted">{COMPETITION_LEVEL_LABELS[row.competitionLevel]}</span>
             {row.context && <span className="mt-1 block text-sm">{row.context}</span>}
+            <span className="mt-2 block">
+              <RecordBadge status={row.verification} what="Record" />
+            </span>
+            <span className="mt-1 block text-sm text-muted">
+              {STAT_SOURCE_LABELS[row.sourceType]}, {formatDate(row.reviewedAt ?? row.submittedAt)}
+            </span>
           </td>
           <td className="min-w-32">{row.teamName}</td>
           {metrics.map((metric) => {
@@ -48,12 +54,6 @@ function StatisticsTable({ sport, rows }: { sport: SportId; rows: StatisticsDto[
               </td>
             );
           })}
-          <td className="min-w-40">
-            <RecordBadge status={row.verification} what="Record" />
-            <span className="mt-1 block text-sm text-muted">
-              {STAT_SOURCE_LABELS[row.sourceType]}, {formatDate(row.reviewedAt ?? row.submittedAt)}
-            </span>
-          </td>
         </tr>
       ))}
     </Table>

@@ -1,9 +1,10 @@
 'use client';
 
 import { type CountryDto, ORGANISATION_TYPE_LABELS, type ScoutDto, SPORT_LABELS } from '@unboxtalent/shared';
-import { ApiForm, Choices, SelectField, Submit, TextArea, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, Choices, SelectField, Submit, TextArea, TextField } from '@/components/ui/form';
 import { refs } from '@/features/manage/profile-forms';
 import { EvidenceUpload } from '@/features/manage/uploads';
+import { toOptions } from '@/lib/format';
 
 export function ScoutProfileForm({ scout, name, countries, submitLabel = 'Save details' }: { scout: ScoutDto | null; name?: string; countries: CountryDto[]; submitLabel?: string }) {
   const first = countries[0]?.id;

@@ -11,7 +11,8 @@ import {
   type SportReferenceDto,
 } from '@unboxtalent/shared';
 import { type ReactNode, useState } from 'react';
-import { ApiForm, Choices, SelectField, Submit, TextArea, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, Choices, SelectField, Submit, TextArea, TextField } from '@/components/ui/form';
+import { toOptions } from '@/lib/format';
 
 export const refs = (items: { id: string; name: string }[]) => items.map(({ id, name }) => ({ value: id, label: name }));
 
@@ -48,7 +49,7 @@ export function BasicsForm({ athlete, athleteRef, countries }: { athlete: Manage
         name="city"
         label="City or town"
         optional
-        hint={athlete.isMinor ? 'Never shown to other people, because you are under age.' : 'Hidden unless you turn it on under Account and privacy.'}
+        hint={athlete.isMinor ? 'Never shown to other people, because you are under age.' : 'Hidden unless you choose to show it on the privacy page.'}
         defaultValue={athlete.city ?? ''}
         maxLength={80}
       />

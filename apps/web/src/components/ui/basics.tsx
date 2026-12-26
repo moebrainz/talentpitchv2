@@ -101,22 +101,22 @@ export function Empty({ title, children, action }: { title: string; children?: R
 }
 
 export function Stat({ label, value, hint, href }: { label: string; value: ReactNode; hint?: ReactNode; href?: string }) {
-  const body = (
-    <>
-      <dt className="text-sm text-muted">{label}</dt>
+  return (
+    <div className={cn('relative rounded-card border border-line bg-white p-4', href && 'hover:border-pitch-700')}>
+      <dt className="text-sm text-muted">
+        {href ? (
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-card">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="mt-1 text-3xl font-bold tracking-tight" style={{ fontStretch: '112%' }}>
         {value}
       </dd>
       {hint && <dd className="mt-1 text-sm text-muted">{hint}</dd>}
-    </>
-  );
-  const style = 'block rounded-card border border-line bg-white p-4';
-  return href ? (
-    <Link href={href} className={cn(style, 'hover:border-pitch-700')}>
-      {body}
-    </Link>
-  ) : (
-    <div className={style}>{body}</div>
+    </div>
   );
 }
 

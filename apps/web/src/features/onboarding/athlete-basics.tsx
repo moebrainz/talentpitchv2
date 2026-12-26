@@ -1,8 +1,9 @@
 'use client';
 
 import { type ReferenceDto, SPORT_LABELS } from '@unboxtalent/shared';
-import { ApiForm, Choices, Submit, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, Choices, Submit, TextField } from '@/components/ui/form';
 import { LocationFields } from '@/features/manage/profile-forms';
+import { toOptions } from '@/lib/format';
 
 export function AthleteBasicsForm({ reference }: { reference: ReferenceDto }) {
   return (

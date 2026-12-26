@@ -13,7 +13,8 @@ import Form from 'next/form';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { SelectField, TextField, toOptions } from '@/components/ui/form';
+import { SelectField, TextField } from '@/components/ui/form';
+import { cn, toOptions } from '@/lib/format';
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
@@ -52,10 +53,10 @@ export function DiscoveryFilters({ path, sport, countries, params, scout }: { pa
           <Search aria-hidden /> Search
         </Button>
       </div>
-      <Button variant="ghost" size="sm" className="mt-3 -ml-3.5 lg:hidden" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
+      <Button variant="ghost" size="sm" className={cn('mt-3 -ml-3.5', !scout && 'lg:hidden')} aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
         <SlidersHorizontal aria-hidden /> {open ? 'Hide filters' : `Filters${used ? ` (${used} on)` : ''}`}
       </Button>
-      <div id="filters" className={`${open ? '' : 'max-lg:hidden'} mt-4 space-y-5 border-t border-line pt-5`}>
+      <div id="filters" className={cn('mt-4 space-y-5 border-t border-line pt-5', !open && (scout ? 'hidden' : 'max-lg:hidden'))}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField name="country" label="Country" placeholder="Any" options={countries.map(({ id, name }) => ({ value: id, label: name }))} value={country} onChange={(event) => setCountry(event.target.value)} required={false} />
           <SelectField

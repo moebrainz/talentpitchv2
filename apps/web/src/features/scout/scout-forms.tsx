@@ -8,8 +8,9 @@ import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/basics';
 import { Button } from '@/components/ui/button';
 import { ActionButton, Dialog } from '@/components/ui/dialog';
-import { ApiForm, Checkbox, SelectField, Submit, TextArea, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, Checkbox, SelectField, Submit, TextArea, TextField } from '@/components/ui/form';
 import { RequestError, send } from '@/lib/api-client';
+import { toOptions } from '@/lib/format';
 
 const NEW = 'new';
 

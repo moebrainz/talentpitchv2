@@ -4,7 +4,8 @@ import { GUARDIAN_RELATIONSHIP_LABELS, type GuardianLinkDto } from '@unboxtalent
 import { useRouter } from 'next/navigation';
 import { Card, CardTitle } from '@/components/ui/basics';
 import { ActionButton } from '@/components/ui/dialog';
-import { ApiForm, Checkbox, SelectField, Submit, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, Checkbox, SelectField, Submit, TextField } from '@/components/ui/form';
+import { toOptions } from '@/lib/format';
 
 export function InviteGuardianForm({ guardian, onDone }: { guardian: GuardianLinkDto | null; onDone?: () => void }) {
   return (

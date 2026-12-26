@@ -13,8 +13,9 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ActionButton, Dialog } from '@/components/ui/dialog';
-import { ApiForm, SelectField, Submit, TextArea, TextField, toOptions, type Values } from '@/components/ui/form';
+import { ApiForm, SelectField, Submit, TextArea, TextField, type Values } from '@/components/ui/form';
 import { refs } from './profile-forms';
+import { toOptions } from '@/lib/format';
 
 const EDIT_NOTE = 'If this has been verified, saving a change returns it to self-reported.';
 

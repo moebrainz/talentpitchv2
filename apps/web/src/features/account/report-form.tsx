@@ -3,7 +3,8 @@
 import { REPORT_CATEGORY_LABELS, type ReportCategory, type ReportSubject } from '@unboxtalent/shared';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/basics';
-import { ApiForm, SelectField, Submit, TextArea, TextField, toOptions } from '@/components/ui/form';
+import { ApiForm, SelectField, Submit, TextArea, TextField } from '@/components/ui/form';
+import { toOptions } from '@/lib/format';
 
 const SUBJECTS = { ATHLETE: 'A player’s profile', SCOUT: 'A scout', ACCOUNT: 'My own account or information' };
 const { APPEAL: _appeal, ...CATEGORIES } = REPORT_CATEGORY_LABELS;

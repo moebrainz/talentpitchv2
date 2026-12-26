@@ -2,7 +2,8 @@
 
 import { HIDEABLE_FIELD_LABELS, type ManagedAthleteDto, VISIBILITY_LABELS } from '@unboxtalent/shared';
 import { Alert, Card, CardTitle } from '@/components/ui/basics';
-import { ApiForm, Choices, Submit, toOptions } from '@/components/ui/form';
+import { ApiForm, Choices, Submit } from '@/components/ui/form';
+import { toOptions } from '@/lib/format';
 
 const HINTS = {
   PUBLIC: 'Listed in public search and on the open internet',

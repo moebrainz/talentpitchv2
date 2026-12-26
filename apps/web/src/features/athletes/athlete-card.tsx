@@ -67,4 +67,7 @@ export function AthleteCard({ athlete, from, href, children }: { athlete: Athlet
   );
 }
 
-export const CardGrid = ({ children }: { children: ReactNode }) => <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+/** `beside` is for screens with side navigation, where there is less room. */
+export const CardGrid = ({ children, beside }: { children: ReactNode; beside?: boolean }) => (
+  <ul className={cn('grid gap-4 sm:grid-cols-2', beside ? 'lg:grid-cols-1 xl:grid-cols-2' : 'xl:grid-cols-3')}>{children}</ul>
+);

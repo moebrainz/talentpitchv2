@@ -49,12 +49,8 @@ export async function loadOrNull<T>(path: string): Promise<T | null> {
   }
 }
 
-/** Lists change rarely, so all visitors share one copy for a minute. */
-export async function getReference(): Promise<ReferenceDto> {
-  const response = await fetch(`${base}/reference`, { next: { revalidate: 60 } });
-  if (!response.ok) throw new Error(`Reference data failed with ${response.status}`);
-  return (await response.json()) as ReferenceDto;
-}
+/** Asked for once per page view, however many components need it. */
+export const getReference = cache(() => api<ReferenceDto>('/reference'));
 
 export const getMe = cache(async (): Promise<MeDto | null> => {
   const jar = await cookies();

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { type ComponentProps, createContext, type ReactNode, useContext, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { type Method, RequestError, send } from '@/lib/api-client';
-import { cn } from '@/lib/format';
+import { cn, type Option } from '@/lib/format';
 import { Alert } from './basics';
 import { Button } from './button';
 
@@ -144,8 +144,6 @@ export function TextArea({ label, name, hint, optional, className, ...props }: F
     <Field {...{ label, name, hint, optional, className }}>{(aria) => <textarea rows={4} required={!optional} {...props} {...aria} className={cn(control, 'py-2.5')} />}</Field>
   );
 }
-export type Option = { value: string; label: string };
-export const toOptions = (labels: Record<string, string>): Option[] => Object.entries(labels).map(([value, label]) => ({ value, label }));
 export function SelectField({
   label,
   name,

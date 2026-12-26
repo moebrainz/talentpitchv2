@@ -33,7 +33,7 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
         </div>
       )}
       {list.items.length ? (
-        <CardGrid>
+        <CardGrid beside>
           {list.items.map(({ athlete, note }) => (
             <li key={athlete.publicId}>
               <AthleteCard athlete={athlete}>

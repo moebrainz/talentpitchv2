@@ -29,7 +29,7 @@ export default async function ScoutDiscover({ searchParams }: { searchParams: Se
         {plural(result.total, 'player')} found
       </p>
       {result.items.length ? (
-        <CardGrid>
+        <CardGrid beside>
           {result.items.map((athlete) => (
             <li key={athlete.publicId}>
               <AthleteCard athlete={athlete} from="search">

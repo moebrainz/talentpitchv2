@@ -68,17 +68,25 @@ export function PositionPicker({ sport, positions, className }: { sport: SportId
                 <Link
                   href={`/discover?sport=${sport}&position=${position.code}`}
                   prefetch={false}
-                  className="group flex w-20 flex-col items-center gap-1 text-center text-white"
+                  className="group relative grid text-white"
                 >
                   <span
                     className={cn(
-                      'grid size-12 place-items-center rounded-full border-2 border-white/80 font-bold shadow-raised transition-colors sm:size-14',
+                      'grid size-11 place-items-center rounded-full border-2 border-white/80 text-sm font-bold shadow-raised transition-colors sm:size-13 sm:text-base',
                       sport === 'football' ? 'bg-pitch-900 group-hover:bg-white group-hover:text-pitch-900' : 'bg-court-700 group-hover:bg-white group-hover:text-court-700',
                     )}
                   >
                     {position.code}
                   </span>
-                  <span className="text-[0.8125rem] leading-tight font-medium">{position.name}</span>
+                  {/* Names in the middle column sit beside the marker, where there is room for them. */}
+                  <span
+                    className={cn(
+                      'absolute text-xs leading-tight sm:text-[0.8125rem] font-medium',
+                      Math.abs(position.mapX - 50) < 15 ? 'top-1/2 left-full ml-1.5 w-18 -translate-y-1/2 sm:w-20' : 'top-full left-1/2 mt-1 w-18 -translate-x-1/2 text-center',
+                    )}
+                  >
+                    {position.name}
+                  </span>
                 </Link>
               </li>
             ),
