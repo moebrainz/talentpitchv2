@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "pnpm --filter @unboxtalent/shared build && pnpm --parallel --filter \"./apps/*\" build",
+    "build": "pnpm --filter @unboxtalent/shared build && pnpm --parallel --filter \"./apps/*\" build:app",
     "dev": "pnpm --filter @unboxtalent/shared build && pnpm --parallel -r dev",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

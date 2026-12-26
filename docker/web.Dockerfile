@@ -7,14 +7,14 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 RUN corepack enable && corepack install
 COPY apps/web/package.json apps/web/
-COPY packages/shared/package.json packages/shared/
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter "@unboxtalent/web..."
-COPY tsconfig*.json ./
+# Installing also builds the shared package, so its source has to be here already.
+COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter "@unboxtalent/web..."
 COPY apps/web apps/web
 # Next writes the API address into its routing table while building, so it is fixed per image.
 ARG API_URL=http://api:4000
-RUN pnpm --filter @unboxtalent/shared build && API_URL=$API_URL NEXT_OUTPUT=standalone pnpm --filter @unboxtalent/web build
+RUN API_URL=$API_URL NEXT_OUTPUT=standalone pnpm --filter @unboxtalent/web build:app
 
 FROM node:22-slim AS runtime
 ARG API_URL=http://api:4000

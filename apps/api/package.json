@@ -9,7 +9,8 @@
     "prisma.config.ts"
   ],
   "scripts": {
-    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "build": "pnpm --filter @unboxtalent/shared build && pnpm build:app",
+    "build:app": "prisma generate && tsc -p tsconfig.build.json",
     "dev": "prisma generate && tsc -p tsconfig.build.json && concurrently -k \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch --env-file-if-exists=.env dist/main.js\"",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
