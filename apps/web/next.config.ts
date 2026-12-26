@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { fileURLToPath } from 'node:url';
 
 const api = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
 
@@ -6,7 +7,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   experimental: { authInterrupts: true },
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
-  outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+  outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   // The browser only ever talks to this origin, so session cookies stay first-party.
   rewrites: async () => [{ source: '/api/v1/:path*', destination: `${api}/api/v1/:path*` }],
   headers: async () => [

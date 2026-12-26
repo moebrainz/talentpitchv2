@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const database =
-  process.env.E2E_DATABASE_URL ?? 'postgresql://unboxtalent:unboxtalent@localhost:5432/unboxtalent_e2e';
+  process.env.E2E_DATABASE_URL ?? 'postgresql://unboxtalent:unboxtalent@localhost:5436/unboxtalent_e2e';
 process.env.E2E_DATABASE_URL = database;
 
 /** Runs against the production build with its own database. Build first, and leave ports 3000 and 4000 free. */

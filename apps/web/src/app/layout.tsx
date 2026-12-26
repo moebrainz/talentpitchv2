@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const [me, reference] = await Promise.all([getMe().catch(() => null), getReference().catch(() => null)]);
   return (
     <html lang="en-NG">
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
         {reference?.announcement && (
           <p className="bg-court-100 px-4 py-2 text-center font-medium text-ink">{reference.announcement}</p>
         )}

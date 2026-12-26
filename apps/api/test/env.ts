@@ -1,5 +1,5 @@
 export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgresql://unboxtalent:unboxtalent@localhost:5432/unboxtalent_test';
+  process.env.TEST_DATABASE_URL ?? 'postgresql://unboxtalent:unboxtalent@localhost:5436/unboxtalent_test';
 
 Object.assign(process.env, {
   NODE_ENV: 'test',
