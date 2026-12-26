@@ -28,7 +28,8 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     const fail = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-    if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET) fail('S3_BUCKET', 'Required when STORAGE_DRIVER is s3');
+    if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET)
+      fail('S3_BUCKET', 'Required when STORAGE_DRIVER is s3');
     if (env.NODE_ENV !== 'production') return;
     if (!env.SMTP_URL) fail('SMTP_URL', 'Required in production');
     if (env.STORAGE_DRIVER !== 's3') fail('STORAGE_DRIVER', 'Must be s3 in production');

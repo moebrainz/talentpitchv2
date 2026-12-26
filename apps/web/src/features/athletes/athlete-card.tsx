@@ -9,16 +9,31 @@ import { PositionMap } from './position-map';
 export function Portrait({ name, url, className }: { name: string; url: string | null; className?: string }) {
   const style = cn('size-16 shrink-0 rounded-control object-cover', className);
   return url ? (
-    <img src={url} alt={`Photo of ${name}`} width={480} height={480} loading="lazy" decoding="async" className={style} />
+    <img
+      src={url}
+      alt={`Photo of ${name}`}
+      width={480}
+      height={480}
+      loading="lazy"
+      decoding="async"
+      className={style}
+    />
   ) : (
-    <span aria-hidden className={cn(style, 'grid place-items-center bg-pitch-100 text-xl font-bold text-pitch-800')}>
+    <span
+      aria-hidden
+      className={cn(style, 'grid place-items-center bg-pitch-100 text-xl font-bold text-pitch-800')}
+    >
       {initials(name)}
     </span>
   );
 }
 
 /** Lists exactly what has been checked. There is no overall badge, because no one check covers everything. */
-export function verificationText({ identity, verifiedCareerRecords, verifiedStatistics }: VerificationLabels): string[] {
+export function verificationText({
+  identity,
+  verifiedCareerRecords,
+  verifiedStatistics,
+}: VerificationLabels): string[] {
   return [
     ...(identity ? ['Identity verified'] : []),
     ...(verifiedCareerRecords ? [`${plural(verifiedCareerRecords, 'team')} verified`] : []),
@@ -26,7 +41,17 @@ export function verificationText({ identity, verifiedCareerRecords, verifiedStat
   ];
 }
 
-export function AthleteCard({ athlete, from, href, children }: { athlete: AthleteCardDto; from?: 'search'; href?: string; children?: ReactNode }) {
+export function AthleteCard({
+  athlete,
+  from,
+  href,
+  children,
+}: {
+  athlete: AthleteCardDto;
+  from?: 'search';
+  href?: string;
+  children?: ReactNode;
+}) {
   const checks = verificationText(athlete.verification);
   const link = href ?? `/athletes/${athlete.publicId}${from ? `?from=${from}` : ''}`;
   return (
@@ -62,12 +87,20 @@ export function AthleteCard({ athlete, from, href, children }: { athlete: Athlet
           <Badge>Self-reported</Badge>
         )}
       </div>
-      {children && <div className="relative z-10 mt-3.5 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">{children}</div>}
+      {children && (
+        <div className="relative z-10 mt-3.5 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
+          {children}
+        </div>
+      )}
     </article>
   );
 }
 
 /** `beside` is for screens with side navigation, where there is less room. */
 export const CardGrid = ({ children, beside }: { children: ReactNode; beside?: boolean }) => (
-  <ul className={cn('grid gap-4 sm:grid-cols-2', beside ? 'lg:grid-cols-1 xl:grid-cols-2' : 'xl:grid-cols-3')}>{children}</ul>
+  <ul
+    className={cn('grid gap-4 sm:grid-cols-2', beside ? 'lg:grid-cols-1 xl:grid-cols-2' : 'xl:grid-cols-3')}
+  >
+    {children}
+  </ul>
 );

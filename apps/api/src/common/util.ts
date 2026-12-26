@@ -11,7 +11,8 @@ export function publicId(prefix: 'UT' | 'SC'): string {
 }
 
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-export const hmac = (secret: string, value: string) => createHmac('sha256', secret).update(value).digest('base64url');
+export const hmac = (secret: string, value: string) =>
+  createHmac('sha256', secret).update(value).digest('base64url');
 
 export const normalizeName = (value: string) =>
   value
@@ -26,5 +27,10 @@ export const parseDay = (value: string) => new Date(`${value}T00:00:00Z`);
 export const today = () => parseDay(isoDay(new Date()));
 export const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 
-export const paged = <T>(items: T[], total: number, page: number, pageSize: number): Paged<T> => ({ items, total, page, pageSize });
+export const paged = <T>(items: T[], total: number, page: number, pageSize: number): Paged<T> => ({
+  items,
+  total,
+  page,
+  pageSize,
+});
 export const skipTake = (page: number, pageSize: number) => ({ skip: (page - 1) * pageSize, take: pageSize });

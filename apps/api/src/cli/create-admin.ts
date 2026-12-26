@@ -29,13 +29,23 @@ await withApp(async (app) => {
     if (answer.trim() !== 'yes') return;
   }
   await prisma.$transaction([
-    prisma.userRole.upsert({ where: { userId_role: { userId: user.id, role: 'ADMIN' } }, create: { userId: user.id, role: 'ADMIN' }, update: {} }),
+    prisma.userRole.upsert({
+      where: { userId_role: { userId: user.id, role: 'ADMIN' } },
+      create: { userId: user.id, role: 'ADMIN' },
+      update: {},
+    }),
     prisma.adminGrant.upsert({
       where: { userId_permission: { userId: user.id, permission: 'SUPER' } },
       create: { userId: user.id, permission: 'SUPER' },
       update: {},
     }),
   ]);
-  await app.get(AuditService).log({ actorId: null, action: 'user.permissions', entityType: 'User', entityId: user.id, metadata: { to: ['SUPER'], via: 'command line' } });
+  await app.get(AuditService).log({
+    actorId: null,
+    action: 'user.permissions',
+    entityType: 'User',
+    entityId: user.id,
+    metadata: { to: ['SUPER'], via: 'command line' },
+  });
   console.log(`${email} is now a super administrator.`);
 });

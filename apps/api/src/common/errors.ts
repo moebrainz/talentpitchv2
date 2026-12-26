@@ -27,7 +27,8 @@ export const notFound = (what = 'That item') => new AppError(404, 'NOT_FOUND', `
 export const forbidden = (message = 'You do not have permission to do that.', code = 'FORBIDDEN') =>
   new AppError(403, code, message);
 export const conflict = (message: string, code = 'CONFLICT') => new AppError(409, code, message);
-export const invalid = (field: string, message: string) => new AppError(400, 'VALIDATION', message, { [field]: message });
+export const invalid = (field: string, message: string) =>
+  new AppError(400, 'VALIDATION', message, { [field]: message });
 
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
@@ -49,21 +50,45 @@ export class ErrorFilter implements ExceptionFilter {
 
   private toBody(error: unknown): ApiErrorBody {
     if (error instanceof AppError) {
-      return { statusCode: error.getStatus(), code: error.code, message: error.message, fieldErrors: error.fieldErrors };
+      return {
+        statusCode: error.getStatus(),
+        code: error.code,
+        message: error.message,
+        fieldErrors: error.fieldErrors,
+      };
     }
     if (error instanceof ThrottlerException) {
-      return { statusCode: 429, code: 'RATE_LIMITED', message: 'Too many attempts. Wait a few minutes and try again.' };
+      return {
+        statusCode: 429,
+        code: 'RATE_LIMITED',
+        message: 'Too many attempts. Wait a few minutes and try again.',
+      };
     }
     if (error instanceof HttpException) {
       const statusCode = error.getStatus();
       const code = HttpStatus[statusCode] ?? 'ERROR';
-      return { statusCode, code, message: statusCode === 404 ? 'That page or item could not be found.' : error.message };
+      return {
+        statusCode,
+        code,
+        message: statusCode === 404 ? 'That page or item could not be found.' : error.message,
+      };
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') return { statusCode: 409, code: 'CONFLICT', message: 'That already exists.' };
-      if (error.code === 'P2025') return { statusCode: 404, code: 'NOT_FOUND', message: 'That item could not be found.' };
-      if (error.code === 'P2003') return { statusCode: 409, code: 'IN_USE', message: 'That refers to something that does not exist or is in use.' };
+      if (error.code === 'P2002')
+        return { statusCode: 409, code: 'CONFLICT', message: 'That already exists.' };
+      if (error.code === 'P2025')
+        return { statusCode: 404, code: 'NOT_FOUND', message: 'That item could not be found.' };
+      if (error.code === 'P2003')
+        return {
+          statusCode: 409,
+          code: 'IN_USE',
+          message: 'That refers to something that does not exist or is in use.',
+        };
     }
-    return { statusCode: 500, code: 'INTERNAL', message: 'Something went wrong on our side. Try again in a moment.' };
+    return {
+      statusCode: 500,
+      code: 'INTERNAL',
+      message: 'Something went wrong on our side. Try again in a moment.',
+    };
   }
 }

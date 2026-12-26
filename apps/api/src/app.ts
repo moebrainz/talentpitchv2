@@ -19,7 +19,9 @@ export async function createApp(config: Config): Promise<NestExpressApplication>
   if (config.NODE_ENV !== 'production') {
     const document = new DocumentBuilder()
       .setTitle('unboxtalent API')
-      .setDescription('Sessions use an HTTP-only cookie set by POST /api/v1/auth/login. Routes need a session unless they say otherwise.')
+      .setDescription(
+        'Sessions use an HTTP-only cookie set by POST /api/v1/auth/login. Routes need a session unless they say otherwise.',
+      )
       .setVersion('1')
       .addCookieAuth('unboxtalent.session_token')
       .build();

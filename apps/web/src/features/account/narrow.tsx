@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 
-export function Narrow({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+export function Narrow({
+  title,
+  intro,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="flex-1 bg-wash">
       <div className="wrap max-w-xl py-10 sm:py-14">

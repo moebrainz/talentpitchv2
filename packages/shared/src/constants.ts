@@ -234,13 +234,7 @@ export const ORGANISATION_TYPE_LABELS: Record<OrganisationType, string> = {
   OTHER: 'Other',
 };
 
-export const CONNECTION_PURPOSES = [
-  'ASSESSMENT',
-  'TRIAL',
-  'ACADEMY_PLACE',
-  'INFORMATION',
-  'OTHER',
-] as const;
+export const CONNECTION_PURPOSES = ['ASSESSMENT', 'TRIAL', 'ACADEMY_PLACE', 'INFORMATION', 'OTHER'] as const;
 export type ConnectionPurpose = (typeof CONNECTION_PURPOSES)[number];
 export const CONNECTION_PURPOSE_LABELS: Record<ConnectionPurpose, string> = {
   ASSESSMENT: 'Arrange an assessment',

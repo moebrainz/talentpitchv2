@@ -50,7 +50,16 @@ export class AdminService {
   async overview(): Promise<AdminOverviewDto> {
     const open = { status: { in: ['OPEN', 'IN_REVIEW'] } } satisfies Prisma.ReportWhereInput;
     const queue = { status: { in: ['PENDING', 'IN_REVIEW'] } } satisfies Prisma.VerificationCaseWhereInput;
-    const [users, publishedProfiles, openVerifications, openReports, safeguardingReports, pendingMedia, activeConnections, oldest] = await Promise.all([
+    const [
+      users,
+      publishedProfiles,
+      openVerifications,
+      openReports,
+      safeguardingReports,
+      pendingMedia,
+      activeConnections,
+      oldest,
+    ] = await Promise.all([
       this.prisma.user.count({ where: { status: { not: 'DELETED' } } }),
       this.prisma.athlete.count({ where: { status: 'PUBLISHED' } }),
       this.prisma.verificationCase.count({ where: queue }),
@@ -58,7 +67,11 @@ export class AdminService {
       this.prisma.report.count({ where: { ...open, category: 'SAFEGUARDING' } }),
       this.prisma.mediaAsset.count({ where: { moderation: 'PENDING', purpose: { not: 'EVIDENCE' } } }),
       this.prisma.connectionRequest.count({ where: { status: { in: ['PENDING', 'ACCEPTED'] } } }),
-      this.prisma.verificationCase.findFirst({ where: queue, orderBy: { submittedAt: 'asc' }, select: { submittedAt: true } }),
+      this.prisma.verificationCase.findFirst({
+        where: queue,
+        orderBy: { submittedAt: 'asc' },
+        select: { submittedAt: true },
+      }),
     ]);
     return {
       users,
@@ -83,7 +96,12 @@ export class AdminService {
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
-        include: { roles: true, adminGrants: true, athlete: { select: { publicId: true } }, scoutProfile: { select: { publicId: true } } },
+        include: {
+          roles: true,
+          adminGrants: true,
+          athlete: { select: { publicId: true } },
+          scoutProfile: { select: { publicId: true } },
+        },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         ...skipTake(query.page, PAGE_SIZE),
       }),
@@ -107,7 +125,10 @@ export class AdminService {
 
   private async otherUser(actor: SessionUser, id: string) {
     if (id === actor.id) throw forbidden('You cannot change your own account here.');
-    const target = await this.prisma.user.findUnique({ where: { id }, include: { roles: true, adminGrants: true } });
+    const target = await this.prisma.user.findUnique({
+      where: { id },
+      include: { roles: true, adminGrants: true },
+    });
     if (!target) throw notFound('That user');
     return target;
   }
@@ -118,22 +139,49 @@ export class AdminService {
       throw forbidden('Only a super administrator can change another administrator.');
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id }, data: { status: body.status, statusReason: body.status === 'ACTIVE' ? null : body.reason } });
+      await tx.user.update({
+        where: { id },
+        data: { status: body.status, statusReason: body.status === 'ACTIVE' ? null : body.reason },
+      });
       if (body.status === 'SUSPENDED') {
         const pending = { status: 'PENDING' } satisfies Prisma.ConnectionRequestWhereInput;
-        await tx.connectionRequest.updateMany({ where: { ...pending, scout: { userId: id } }, data: { status: 'WITHDRAWN', respondedAt: new Date() } });
-        await tx.connectionRequest.updateMany({ where: { ...pending, athlete: { userId: id } }, data: { status: 'DECLINED', respondedAt: new Date() } });
+        await tx.connectionRequest.updateMany({
+          where: { ...pending, scout: { userId: id } },
+          data: { status: 'WITHDRAWN', respondedAt: new Date() },
+        });
+        await tx.connectionRequest.updateMany({
+          where: { ...pending, athlete: { userId: id } },
+          data: { status: 'DECLINED', respondedAt: new Date() },
+        });
       }
       await this.audit.log(
-        { actorId: actor.id, action: 'user.status', entityType: 'User', entityId: id, metadata: { from: target.status, to: body.status, reason: body.reason } },
+        {
+          actorId: actor.id,
+          action: 'user.status',
+          entityType: 'User',
+          entityId: id,
+          metadata: { from: target.status, to: body.status, reason: body.reason },
+        },
         tx,
       );
-      const words = { ACTIVE: 'Your account has been restored', RESTRICTED: 'Your account has been restricted', SUSPENDED: 'Your account has been suspended' };
-      await this.notifications.notify(id, { title: words[body.status], body: body.reason, href: '/account' }, tx);
+      const words = {
+        ACTIVE: 'Your account has been restored',
+        RESTRICTED: 'Your account has been restricted',
+        SUSPENDED: 'Your account has been suspended',
+      };
+      await this.notifications.notify(
+        id,
+        { title: words[body.status], body: body.reason, href: '/account' },
+        tx,
+      );
     });
   }
 
-  async setPermissions(actor: SessionUser, id: string, body: z.infer<typeof adminPermissionsSchema>): Promise<void> {
+  async setPermissions(
+    actor: SessionUser,
+    id: string,
+    body: z.infer<typeof adminPermissionsSchema>,
+  ): Promise<void> {
     const target = await this.otherUser(actor, id);
     const permissions = [...new Set(body.permissions)];
     await this.prisma.$transaction(async (tx) => {
@@ -141,7 +189,9 @@ export class AdminService {
       await tx.userRole.deleteMany({ where: { userId: id, role: 'ADMIN' } });
       if (permissions.length) {
         await tx.userRole.create({ data: { userId: id, role: 'ADMIN' } });
-        await tx.adminGrant.createMany({ data: permissions.map((permission) => ({ userId: id, permission })) });
+        await tx.adminGrant.createMany({
+          data: permissions.map((permission) => ({ userId: id, permission })),
+        });
       }
       await this.audit.log(
         {
@@ -149,7 +199,11 @@ export class AdminService {
           action: 'user.permissions',
           entityType: 'User',
           entityId: id,
-          metadata: { from: target.adminGrants.map((grant) => grant.permission), to: permissions, reason: body.reason },
+          metadata: {
+            from: target.adminGrants.map((grant) => grant.permission),
+            to: permissions,
+            reason: body.reason,
+          },
         },
         tx,
       );
@@ -198,15 +252,26 @@ export class AdminService {
 
   async athleteProfile(actor: SessionUser, ref: string): Promise<AthleteProfileDto> {
     const { id } = await this.athlete(ref);
-    await this.audit.log({ actorId: actor.id, action: 'athlete.admin_view', entityType: 'Athlete', entityId: id });
+    await this.audit.log({
+      actorId: actor.id,
+      action: 'athlete.admin_view',
+      entityType: 'Athlete',
+      entityId: id,
+    });
     return this.athletes.adminProfile(id);
   }
 
-  async athleteAction(actor: SessionUser, ref: string, body: z.infer<typeof athleteAdminSchema>): Promise<void> {
+  async athleteAction(
+    actor: SessionUser,
+    ref: string,
+    body: z.infer<typeof athleteAdminSchema>,
+  ): Promise<void> {
     const row = await this.athlete(ref);
     let data: Prisma.AthleteUpdateInput;
     if (body.action === 'FEATURE') {
-      const visible = await this.prisma.athlete.count({ where: { AND: [{ id: row.id }, await this.access.visibleTo({})] } });
+      const visible = await this.prisma.athlete.count({
+        where: { AND: [{ id: row.id }, await this.access.visibleTo({})] },
+      });
       if (!visible) throw conflict('Only profiles that anyone can see can be featured on the home page.');
       data = { featured: true };
     } else if (body.action === 'UNFEATURE') {
@@ -222,33 +287,59 @@ export class AdminService {
       // Moderation does not count as the athlete updating their profile.
       await tx.athlete.update({ where: { id: row.id }, data: { ...data, updatedAt: row.updatedAt } });
       await this.audit.log(
-        { actorId: actor.id, action: `athlete.${body.action.toLowerCase()}`, entityType: 'Athlete', entityId: row.id, metadata: { reason: body.reason } },
+        {
+          actorId: actor.id,
+          action: `athlete.${body.action.toLowerCase()}`,
+          entityType: 'Athlete',
+          entityId: row.id,
+          metadata: { reason: body.reason },
+        },
         tx,
       );
       if (body.action === 'RESTRICT' || body.action === 'RESTORE') {
-        const title = body.action === 'RESTRICT' ? 'Your profile has been hidden by a moderator' : 'Your profile restriction was lifted';
+        const title =
+          body.action === 'RESTRICT'
+            ? 'Your profile has been hidden by a moderator'
+            : 'Your profile restriction was lifted';
         await this.notifications.notify(row.userId, { title, body: body.reason, href: '/athlete' }, tx);
       }
     });
   }
 
   /** A changed birth date can turn an adult into a minor, so the profile goes back to draft in that case. */
-  async correctBirthDate(actor: SessionUser, ref: string, body: z.infer<typeof correctBirthDateSchema>): Promise<void> {
+  async correctBirthDate(
+    actor: SessionUser,
+    ref: string,
+    body: z.infer<typeof correctBirthDateSchema>,
+  ): Promise<void> {
     const row = await this.athlete(ref);
     const dateOfBirth = parseDay(body.dateOfBirth);
-    const consent = await this.prisma.guardianRelationship.count({ where: { athleteId: row.id, status: 'GRANTED' } });
+    const consent = await this.prisma.guardianRelationship.count({
+      where: { athleteId: row.id, status: 'GRANTED' },
+    });
     const needsConsent = (await this.access.isMinor(dateOfBirth)) && !consent;
     await this.prisma.$transaction(async (tx) => {
       await tx.athletePrivate.update({ where: { athleteId: row.id }, data: { dateOfBirth } });
       if (needsConsent && row.status === 'PUBLISHED') {
         await tx.athlete.update({ where: { id: row.id }, data: { status: 'DEACTIVATED', featured: false } });
       }
-      await this.audit.log({ actorId: actor.id, action: 'athlete.birth_date_corrected', entityType: 'Athlete', entityId: row.id, metadata: { reason: body.reason } }, tx);
+      await this.audit.log(
+        {
+          actorId: actor.id,
+          action: 'athlete.birth_date_corrected',
+          entityType: 'Athlete',
+          entityId: row.id,
+          metadata: { reason: body.reason },
+        },
+        tx,
+      );
       await this.notifications.notify(
         row.userId,
         {
           title: 'Your date of birth was corrected',
-          body: needsConsent ? 'You now need a parent or guardian’s consent before your profile can be shown.' : body.reason,
+          body: needsConsent
+            ? 'You now need a parent or guardian’s consent before your profile can be shown.'
+            : body.reason,
           href: '/athlete/account',
         },
         tx,
@@ -259,7 +350,10 @@ export class AdminService {
   // ---- Media ----------------------------------------------------------------
 
   async mediaQueue(query: z.infer<typeof adminMediaQuery>): Promise<Paged<AdminMediaDto>> {
-    const where: Prisma.MediaAssetWhereInput = { purpose: { not: 'EVIDENCE' }, moderation: query.state ?? 'PENDING' };
+    const where: Prisma.MediaAssetWhereInput = {
+      purpose: { not: 'EVIDENCE' },
+      moderation: query.state ?? 'PENDING',
+    };
     const [rows, total] = await Promise.all([
       this.prisma.mediaAsset.findMany({
         where,
@@ -293,7 +387,12 @@ export class AdminService {
     if (row.ownerId === actor.id) throw forbidden('You cannot review your own upload.');
     await this.prisma.mediaAsset.update({
       where: { id },
-      data: { moderation: body.state, moderationReason: body.reason, moderatedById: actor.id, moderatedAt: new Date() },
+      data: {
+        moderation: body.state,
+        moderationReason: body.reason,
+        moderatedById: actor.id,
+        moderatedAt: new Date(),
+      },
     });
     await this.audit.log({
       actorId: actor.id,
@@ -304,7 +403,12 @@ export class AdminService {
     });
     if (body.state === 'APPROVED' && row.purpose === 'PROFILE_PHOTO' && row.athleteId) {
       const older = await this.prisma.mediaAsset.findMany({
-        where: { athleteId: row.athleteId, purpose: 'PROFILE_PHOTO', id: { not: id }, createdAt: { lt: row.createdAt } },
+        where: {
+          athleteId: row.athleteId,
+          purpose: 'PROFILE_PHOTO',
+          id: { not: id },
+          createdAt: { lt: row.createdAt },
+        },
       });
       for (const asset of older) await this.media.erase(asset);
     }
@@ -312,7 +416,10 @@ export class AdminService {
     await this.notifications.notify(row.ownerId, {
       title: body.state === 'APPROVED' ? `Your ${what} was approved` : `Your ${what} was not approved`,
       body: body.reason ?? 'It now appears on the profile.',
-      href: row.athlete && row.athlete.userId !== row.ownerId ? `/guardian/athletes/${row.athlete.publicId}/media` : '/athlete/media',
+      href:
+        row.athlete && row.athlete.userId !== row.ownerId
+          ? `/guardian/athletes/${row.athlete.publicId}/media`
+          : '/athlete/media',
       email: body.state === 'REJECTED',
     });
   }
@@ -320,7 +427,10 @@ export class AdminService {
   // ---- Organisations, audit log and settings --------------------------------
 
   async organisations(query: z.infer<typeof adminOrganisationQuery>) {
-    const where: Prisma.OrganisationWhereInput = { verification: query.status, ...(query.q && { name: contains(query.q) }) };
+    const where: Prisma.OrganisationWhereInput = {
+      verification: query.status,
+      ...(query.q && { name: contains(query.q) }),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.organisation.findMany({
         where,
@@ -347,10 +457,17 @@ export class AdminService {
     const uuid = /^[0-9a-f-]{36}$/i;
     const where: Prisma.AuditLogWhereInput = {
       ...(query.action && { action: { startsWith: query.action } }),
-      ...(query.entityId && (uuid.test(query.entityId) ? { OR: [{ entityId: query.entityId }, { actorId: query.entityId }] } : { entityId: query.entityId })),
+      ...(query.entityId &&
+        (uuid.test(query.entityId)
+          ? { OR: [{ entityId: query.entityId }, { actorId: query.entityId }] }
+          : { entityId: query.entityId })),
     };
     const [rows, total] = await Promise.all([
-      this.prisma.auditLog.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], ...skipTake(query.page, PAGE_SIZE) }),
+      this.prisma.auditLog.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...skipTake(query.page, PAGE_SIZE),
+      }),
       this.prisma.auditLog.count({ where }),
     ]);
     const actors = await this.prisma.user.findMany({
@@ -360,7 +477,9 @@ export class AdminService {
     const items = rows.map((row) => ({
       id: row.id,
       at: row.createdAt.toISOString(),
-      actor: actors.find((actor) => actor.id === row.actorId)?.name ?? (row.actorId ? 'Deleted user' : 'Visitor or system'),
+      actor:
+        actors.find((actor) => actor.id === row.actorId)?.name ??
+        (row.actorId ? 'Deleted user' : 'Visitor or system'),
       action: row.action,
       entityType: row.entityType,
       entityId: row.entityId,
@@ -377,6 +496,12 @@ export class AdminService {
         .filter(([key, value]) => before[key as keyof PlatformSettings] !== value)
         .map(([key, value]) => [key, { from: before[key as keyof PlatformSettings], to: value }]),
     );
-    await this.audit.log({ actorId: actor.id, action: 'settings.update', entityType: 'SiteSetting', entityId: 'platform', metadata: changed });
+    await this.audit.log({
+      actorId: actor.id,
+      action: 'settings.update',
+      entityType: 'SiteSetting',
+      entityId: 'platform',
+      metadata: changed,
+    });
   }
 }

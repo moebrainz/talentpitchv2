@@ -18,9 +18,15 @@ export class RecordsService {
     private readonly athletes: AthletesService,
   ) {}
 
-  async saveCareer(user: SessionUser, ref: string, id: string | null, body: z.infer<typeof teamHistorySchema>): Promise<void> {
+  async saveCareer(
+    user: SessionUser,
+    ref: string,
+    id: string | null,
+    body: z.infer<typeof teamHistorySchema>,
+  ): Promise<void> {
     const athlete = await this.athleteFor(user, ref, body.sport);
-    if (id) await this.assertOwn(this.prisma.athleteTeamHistory.count({ where: { id, athleteId: athlete.id } }));
+    if (id)
+      await this.assertOwn(this.prisma.athleteTeamHistory.count({ where: { id, athleteId: athlete.id } }));
     await this.prisma.$transaction(async (tx) => {
       const data = {
         sportId: body.sport,
@@ -40,9 +46,17 @@ export class RecordsService {
     });
   }
 
-  async saveStatistics(user: SessionUser, ref: string, id: string | null, body: z.infer<typeof statisticsSchema>): Promise<void> {
+  async saveStatistics(
+    user: SessionUser,
+    ref: string,
+    id: string | null,
+    body: z.infer<typeof statisticsSchema>,
+  ): Promise<void> {
     const athlete = await this.athleteFor(user, ref, body.sport);
-    if (id) await this.assertOwn(this.prisma.athleteSeasonStatistics.count({ where: { id, athleteId: athlete.id } }));
+    if (id)
+      await this.assertOwn(
+        this.prisma.athleteSeasonStatistics.count({ where: { id, athleteId: athlete.id } }),
+      );
     const [competition, season, metrics] = await Promise.all([
       this.prisma.competition.count({ where: { id: body.competitionId, sportId: body.sport } }),
       this.prisma.season.count({ where: { id: body.seasonId } }),
@@ -53,8 +67,10 @@ export class RecordsService {
     const values = Object.entries(body.values).map(([key, value]) => {
       const metric = metrics.find((candidate) => candidate.key === key);
       if (!metric) throw invalid(`values.${key}`, 'This figure is not used for this sport.');
-      if (value > metric.maxValue) throw invalid(`values.${key}`, `${metric.name} cannot be more than ${metric.maxValue}.`);
-      if (metric.valueType === 'INTEGER' && !Number.isInteger(value)) throw invalid(`values.${key}`, `${metric.name} must be a whole number.`);
+      if (value > metric.maxValue)
+        throw invalid(`values.${key}`, `${metric.name} cannot be more than ${metric.maxValue}.`);
+      if (metric.valueType === 'INTEGER' && !Number.isInteger(value))
+        throw invalid(`values.${key}`, `${metric.name} must be a whole number.`);
       return { metricId: metric.id, value };
     });
     await this.prisma.$transaction(async (tx) => {
@@ -72,21 +88,48 @@ export class RecordsService {
         submittedAt: new Date(),
       };
       const clash = await tx.athleteSeasonStatistics.findFirst({
-        where: { athleteId: athlete.id, seasonId: data.seasonId, competitionId: data.competitionId, teamId: data.teamId, NOT: { id: id ?? undefined } },
+        where: {
+          athleteId: athlete.id,
+          seasonId: data.seasonId,
+          competitionId: data.competitionId,
+          teamId: data.teamId,
+          NOT: { id: id ?? undefined },
+        },
       });
-      if (clash) throw new AppError(409, 'DUPLICATE_RECORD', 'You already have a record for this team, competition and season. Edit that one instead.');
+      if (clash)
+        throw new AppError(
+          409,
+          'DUPLICATE_RECORD',
+          'You already have a record for this team, competition and season. Edit that one instead.',
+        );
       if (id) {
         await tx.statisticValue.deleteMany({ where: { statisticsId: id } });
-        await tx.athleteSeasonStatistics.update({ where: { id }, data: { ...data, values: { create: values } } });
+        await tx.athleteSeasonStatistics.update({
+          where: { id },
+          data: { ...data, values: { create: values } },
+        });
         await this.supersede(tx, 'statisticsId', id);
       } else {
-        await tx.athleteSeasonStatistics.create({ data: { ...data, athleteId: athlete.id, values: { create: values } } });
+        await tx.athleteSeasonStatistics.create({
+          data: { ...data, athleteId: athlete.id, values: { create: values } },
+        });
       }
-      await this.athletes.changed(user, athlete, id ? 'statistics.update' : 'statistics.create', ['statistics'], tx);
+      await this.athletes.changed(
+        user,
+        athlete,
+        id ? 'statistics.update' : 'statistics.create',
+        ['statistics'],
+        tx,
+      );
     });
   }
 
-  async saveAchievement(user: SessionUser, ref: string, id: string | null, body: z.infer<typeof achievementSchema>): Promise<void> {
+  async saveAchievement(
+    user: SessionUser,
+    ref: string,
+    id: string | null,
+    body: z.infer<typeof achievementSchema>,
+  ): Promise<void> {
     const athlete = await this.athleteFor(user, ref, body.sport);
     if (id) await this.assertOwn(this.prisma.achievement.count({ where: { id, athleteId: athlete.id } }));
     const { sport, ...fields } = body;
@@ -98,11 +141,22 @@ export class RecordsService {
       } else {
         await tx.achievement.create({ data: { ...data, athleteId: athlete.id } });
       }
-      await this.athletes.changed(user, athlete, id ? 'achievement.update' : 'achievement.create', ['achievements'], tx);
+      await this.athletes.changed(
+        user,
+        athlete,
+        id ? 'achievement.update' : 'achievement.create',
+        ['achievements'],
+        tx,
+      );
     });
   }
 
-  async remove(user: SessionUser, ref: string, kind: 'career' | 'statistics' | 'achievement', id: string): Promise<void> {
+  async remove(
+    user: SessionUser,
+    ref: string,
+    kind: 'career' | 'statistics' | 'achievement',
+    id: string,
+  ): Promise<void> {
     const athlete = await this.access.managed(user, ref);
     const where = { id, athleteId: athlete.id };
     const { count } =
@@ -117,7 +171,8 @@ export class RecordsService {
 
   private async athleteFor(user: SessionUser, ref: string, sport: string): Promise<ManagedAthlete> {
     const athlete = await this.access.managed(user, ref);
-    if (!athlete.sports.some((entry) => entry.sportId === sport)) throw invalid('sport', 'Add this sport to your profile first.');
+    if (!athlete.sports.some((entry) => entry.sportId === sport))
+      throw invalid('sport', 'Add this sport to your profile first.');
     return athlete;
   }
 
@@ -125,8 +180,17 @@ export class RecordsService {
     if (!(await count)) throw notFound('That record');
   }
 
-  private async team(tx: Db, sportId: string, team: z.infer<typeof teamHistorySchema>['team']): Promise<string> {
-    const key = { sportId, countryId: team.countryId, type: team.type, normalizedName: normalizeName(team.name) };
+  private async team(
+    tx: Db,
+    sportId: string,
+    team: z.infer<typeof teamHistorySchema>['team'],
+  ): Promise<string> {
+    const key = {
+      sportId,
+      countryId: team.countryId,
+      type: team.type,
+      normalizedName: normalizeName(team.name),
+    };
     if (!key.normalizedName) throw invalid('team.name', 'Enter the team’s name.');
     const row = await tx.team.upsert({
       where: { sportId_countryId_type_normalizedName: key },
@@ -141,7 +205,11 @@ export class RecordsService {
   private async supersede(tx: Db, key: RecordKey, id: string): Promise<void> {
     await tx.verificationCase.updateMany({
       where: { [key]: id, status: { in: ['PENDING', 'IN_REVIEW', 'MORE_INFO_REQUIRED', 'VERIFIED'] } },
-      data: { status: 'EXPIRED', decidedAt: new Date(), decisionNote: 'The record was edited after it was submitted.' },
+      data: {
+        status: 'EXPIRED',
+        decidedAt: new Date(),
+        decisionNote: 'The record was edited after it was submitted.',
+      },
     });
   }
 }

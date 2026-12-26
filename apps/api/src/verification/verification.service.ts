@@ -53,10 +53,17 @@ const caseInclude = {
   submitter: { select: { name: true } },
   reviewer: { select: { name: true } },
   athlete: {
-    include: { private: true, country: true, region: true, guardians: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    include: {
+      private: true,
+      country: true,
+      region: true,
+      guardians: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
   },
   teamHistory: { include: { team: true } },
-  statistics: { include: { season: true, competition: true, team: true, values: { include: { metric: true } } } },
+  statistics: {
+    include: { season: true, competition: true, team: true, values: { include: { metric: true } } },
+  },
   achievement: true,
   scoutProfile: { include: { country: true, organisation: true } },
   organisation: { include: { country: true } },
@@ -70,7 +77,13 @@ interface Submission {
 }
 type Subject = Pick<
   Prisma.VerificationCaseUncheckedCreateInput,
-  'type' | 'athleteId' | 'scoutProfileId' | 'organisationId' | 'teamHistoryId' | 'statisticsId' | 'achievementId'
+  | 'type'
+  | 'athleteId'
+  | 'scoutProfileId'
+  | 'organisationId'
+  | 'teamHistoryId'
+  | 'statisticsId'
+  | 'achievementId'
 >;
 
 @Injectable()
@@ -86,7 +99,11 @@ export class VerificationService {
 
   // ---- Submitting -----------------------------------------------------------
 
-  async submitForAthlete(user: SessionUser, ref: string, body: z.infer<typeof submitVerificationSchema>): Promise<void> {
+  async submitForAthlete(
+    user: SessionUser,
+    ref: string,
+    body: z.infer<typeof submitVerificationSchema>,
+  ): Promise<void> {
     const athlete = await this.access.managed(user, ref);
     const subject: Subject = { type: body.type, athleteId: athlete.id };
     if (body.type !== 'ATHLETE_IDENTITY') {
@@ -105,14 +122,23 @@ export class VerificationService {
 
   /** One submission covers the scout's identity and, unless it is already verified, their organisation. */
   async submitForScout(user: SessionUser, body: z.infer<typeof scoutVerificationSchema>): Promise<void> {
-    const scout = await this.prisma.scoutProfile.findUnique({ where: { userId: user.id }, include: { organisation: true } });
+    const scout = await this.prisma.scoutProfile.findUnique({
+      where: { userId: user.id },
+      include: { organisation: true },
+    });
     if (!scout) throw conflict('Complete your scout profile first.');
-    const current = scout.verification === 'VERIFIED' && scout.verifiedUntil && scout.verifiedUntil > new Date();
-    if (current && scout.organisation.verification === 'VERIFIED') throw conflict('You are already verified.');
+    const current =
+      scout.verification === 'VERIFIED' && scout.verifiedUntil && scout.verifiedUntil > new Date();
+    if (current && scout.organisation.verification === 'VERIFIED')
+      throw conflict('You are already verified.');
     await this.prisma.$transaction(async (tx) => {
       if (!current) await this.submit(tx, user, { type: 'SCOUT_IDENTITY', scoutProfileId: scout.id }, body);
       const open = await tx.verificationCase.count({
-        where: { organisationId: scout.organisationId, type: 'ORGANISATION', status: { in: ['PENDING', 'IN_REVIEW'] } },
+        where: {
+          organisationId: scout.organisationId,
+          type: 'ORGANISATION',
+          status: { in: ['PENDING', 'IN_REVIEW'] },
+        },
       });
       if (scout.organisation.verification !== 'VERIFIED' && !open) {
         await this.submit(tx, user, { type: 'ORGANISATION', organisationId: scout.organisationId }, body);
@@ -121,29 +147,60 @@ export class VerificationService {
   }
 
   private async submit(tx: Db, user: SessionUser, subject: Subject, body: Submission): Promise<void> {
-    const owned = await tx.mediaAsset.count({ where: { id: { in: body.evidenceIds }, ownerId: user.id, purpose: 'EVIDENCE' } });
-    if (owned !== new Set(body.evidenceIds).size) throw invalid('evidenceIds', 'One of the documents could not be found. Upload it again.');
+    const owned = await tx.mediaAsset.count({
+      where: { id: { in: body.evidenceIds }, ownerId: user.id, purpose: 'EVIDENCE' },
+    });
+    if (owned !== new Set(body.evidenceIds).size)
+      throw invalid('evidenceIds', 'One of the documents could not be found. Upload it again.');
     const latest = await tx.verificationCase.findFirst({ where: subject, orderBy: { submittedAt: 'desc' } });
-    if (latest && (latest.status === 'PENDING' || latest.status === 'IN_REVIEW')) throw conflict('This is already waiting for review.');
-    if (latest?.status === 'VERIFIED' && subject.type !== 'SCOUT_IDENTITY') throw conflict('This has already been verified.');
+    if (latest && (latest.status === 'PENDING' || latest.status === 'IN_REVIEW'))
+      throw conflict('This is already waiting for review.');
+    if (latest?.status === 'VERIFIED' && subject.type !== 'SCOUT_IDENTITY')
+      throw conflict('This has already been verified.');
 
     const evidence = { create: [...new Set(body.evidenceIds)].map((mediaId) => ({ mediaId })) };
     const event = { create: { actorId: user.id, toStatus: 'PENDING' as const } };
     const details = { note: body.note, evidenceUrl: body.evidenceUrl };
     let id: string;
     if (latest?.status === 'MORE_INFO_REQUIRED') {
-      await tx.verificationEvidence.deleteMany({ where: { caseId: latest.id, mediaId: { in: body.evidenceIds } } });
+      await tx.verificationEvidence.deleteMany({
+        where: { caseId: latest.id, mediaId: { in: body.evidenceIds } },
+      });
       ({ id } = await tx.verificationCase.update({
         where: { id: latest.id },
-        data: { ...details, status: 'PENDING', submitterId: user.id, submittedAt: new Date(), decidedAt: null, evidence, events: event },
+        data: {
+          ...details,
+          status: 'PENDING',
+          submitterId: user.id,
+          submittedAt: new Date(),
+          decidedAt: null,
+          evidence,
+          events: event,
+        },
       }));
     } else {
       ({ id } = await tx.verificationCase.create({
-        data: { ...subject, ...details, submitterId: user.id, previousCaseId: latest?.id, evidence, events: event },
+        data: {
+          ...subject,
+          ...details,
+          submitterId: user.id,
+          previousCaseId: latest?.id,
+          evidence,
+          events: event,
+        },
       }));
     }
     await this.applyToSubject(tx, { ...subject, id }, 'PENDING');
-    await this.audit.log({ actorId: user.id, action: 'verification.submit', entityType: 'VerificationCase', entityId: id, metadata: { type: subject.type } }, tx);
+    await this.audit.log(
+      {
+        actorId: user.id,
+        action: 'verification.submit',
+        entityType: 'VerificationCase',
+        entityId: id,
+        metadata: { type: subject.type },
+      },
+      tx,
+    );
   }
 
   // ---- Reviewing ------------------------------------------------------------
@@ -163,7 +220,11 @@ export class VerificationService {
       this.prisma.verificationCase.count({ where }),
     ]);
     return paged(
-      rows.map((row) => ({ ...toCaseDto(row, {}, subjectOf(row)), submittedBy: row.submitter.name, reviewer: row.reviewer?.name ?? null })),
+      rows.map((row) => ({
+        ...toCaseDto(row, {}, subjectOf(row)),
+        submittedBy: row.submitter.name,
+        reviewer: row.reviewer?.name ?? null,
+      })),
       total,
       query.page,
       PAGE_SIZE,
@@ -173,7 +234,11 @@ export class VerificationService {
   async detail(id: string, reviewer: SessionUser): Promise<AdminVerificationDetailDto> {
     const row = await this.prisma.verificationCase.findUnique({
       where: { id },
-      include: { ...caseInclude, evidence: { include: { media: true } }, events: { orderBy: { createdAt: 'asc' } } },
+      include: {
+        ...caseInclude,
+        evidence: { include: { media: true } },
+        events: { orderBy: { createdAt: 'asc' } },
+      },
     });
     if (!row) throw notFound('That verification request');
     const actors = await this.prisma.user.findMany({
@@ -181,7 +246,12 @@ export class VerificationService {
       select: { id: true, name: true },
     });
     // Opening someone's documents is a sensitive action, so it leaves a trace.
-    await this.audit.log({ actorId: reviewer.id, action: 'verification.view', entityType: 'VerificationCase', entityId: id });
+    await this.audit.log({
+      actorId: reviewer.id,
+      action: 'verification.view',
+      entityType: 'VerificationCase',
+      entityId: id,
+    });
     return {
       ...toCaseDto(row, {}, subjectOf(row)),
       submittedBy: row.submitter.name,
@@ -214,7 +284,8 @@ export class VerificationService {
     const row = await this.prisma.verificationCase.findUnique({ where: { id }, include: { ...caseInclude } });
     if (!row) throw notFound('That verification request');
     if (row.submitterId === reviewer.id) throw forbidden('You cannot review your own request.');
-    if (!ALLOWED[row.status].includes(body.decision)) throw conflict('Someone has already dealt with this request. Refresh the page.');
+    if (!ALLOWED[row.status].includes(body.decision))
+      throw conflict('Someone has already dealt with this request. Refresh the page.');
     const status = NEXT_STATUS[body.decision];
 
     await this.prisma.$transaction(async (tx) => {
@@ -232,7 +303,13 @@ export class VerificationService {
       });
       if (!count) throw conflict('Someone has already dealt with this request. Refresh the page.');
       await tx.verificationEvent.create({
-        data: { caseId: id, actorId: reviewer.id, toStatus: status, reasonCode: body.reasonCode, note: body.note },
+        data: {
+          caseId: id,
+          actorId: reviewer.id,
+          toStatus: status,
+          reasonCode: body.reasonCode,
+          note: body.note,
+        },
       });
       await this.applyToSubject(tx, row, status, reviewer.id, body.note);
       await this.audit.log(
@@ -260,7 +337,10 @@ export class VerificationService {
     const decided = status === 'VERIFIED' || status === 'REJECTED';
     switch (row.type) {
       case 'TEAM_HISTORY':
-        await tx.athleteTeamHistory.update({ where: { id: row.teamHistoryId! }, data: { verification: status } });
+        await tx.athleteTeamHistory.update({
+          where: { id: row.teamHistoryId! },
+          data: { verification: status },
+        });
         break;
       case 'STATISTICS':
         await tx.athleteSeasonStatistics.update({
@@ -291,28 +371,51 @@ export class VerificationService {
     }
   }
 
-  private async applyPublication(tx: Db, athleteId: string, status: VerificationStatus, note?: string | null): Promise<void> {
+  private async applyPublication(
+    tx: Db,
+    athleteId: string,
+    status: VerificationStatus,
+    note?: string | null,
+  ): Promise<void> {
     if (status === 'VERIFIED') {
       const athlete = await tx.athlete.findUniqueOrThrow({
         where: { id: athleteId },
         include: { private: true, guardians: { where: { status: 'GRANTED' } } },
       });
-      if (athlete.status !== 'IN_REVIEW') throw conflict('This profile is no longer waiting to be published.');
+      if (athlete.status !== 'IN_REVIEW')
+        throw conflict('This profile is no longer waiting to be published.');
       if ((await this.access.isMinor(athlete.private!.dateOfBirth)) && athlete.guardians.length === 0) {
         throw conflict('This athlete is under age and has no current guardian consent.');
       }
       const now = new Date();
-      await tx.athlete.update({ where: { id: athleteId }, data: { status: 'PUBLISHED', statusReason: null, approvedAt: now, publishedAt: now } });
+      await tx.athlete.update({
+        where: { id: athleteId },
+        data: { status: 'PUBLISHED', statusReason: null, approvedAt: now, publishedAt: now },
+      });
     } else if (status === 'REJECTED' || status === 'MORE_INFO_REQUIRED') {
-      await tx.athlete.update({ where: { id: athleteId }, data: { status: 'CHANGES_REQUIRED', statusReason: note } });
+      await tx.athlete.update({
+        where: { id: athleteId },
+        data: { status: 'CHANGES_REQUIRED', statusReason: note },
+      });
       // The athlete resubmits by publishing again, which opens a new case.
-      await tx.verificationCase.updateMany({ where: { athleteId, type: 'PROFILE_PUBLICATION', status: 'MORE_INFO_REQUIRED' }, data: { status: 'REJECTED' } });
+      await tx.verificationCase.updateMany({
+        where: { athleteId, type: 'PROFILE_PUBLICATION', status: 'MORE_INFO_REQUIRED' },
+        data: { status: 'REJECTED' },
+      });
     } else if (status === 'EXPIRED') {
-      await tx.athlete.update({ where: { id: athleteId }, data: { status: 'CHANGES_REQUIRED', approvedAt: null, statusReason: note, featured: false } });
+      await tx.athlete.update({
+        where: { id: athleteId },
+        data: { status: 'CHANGES_REQUIRED', approvedAt: null, statusReason: note, featured: false },
+      });
     }
   }
 
-  private async tell(tx: Db, row: CaseRow, status: VerificationStatus, note: string | null | undefined): Promise<void> {
+  private async tell(
+    tx: Db,
+    row: CaseRow,
+    status: VerificationStatus,
+    note: string | null | undefined,
+  ): Promise<void> {
     const label = VERIFICATION_TYPE_LABELS[row.type].toLowerCase();
     const publication = row.type === 'PROFILE_PUBLICATION';
     const title = {
@@ -325,8 +428,17 @@ export class VerificationService {
     const byGuardian = row.athlete !== null && row.athlete.userId !== row.submitterId;
     const base = byGuardian ? `/guardian/athletes/${row.athlete!.publicId}` : '/athlete';
     const body = [subjectOf(row), note].filter(Boolean).join('. ');
-    await this.notifications.notify(row.submitterId, { title, body, href: scoutSide ? '/scout/organisation' : publication ? base : `${base}/verification` }, tx);
-    if (byGuardian) await this.notifications.notify(row.athlete!.userId, { title, body, href: '/athlete', email: false }, tx);
+    await this.notifications.notify(
+      row.submitterId,
+      { title, body, href: scoutSide ? '/scout/organisation' : publication ? base : `${base}/verification` },
+      tx,
+    );
+    if (byGuardian)
+      await this.notifications.notify(
+        row.athlete!.userId,
+        { title, body, href: '/athlete', email: false },
+        tx,
+      );
   }
 
   private async facts(row: CaseRow): Promise<{ label: string; value: string }[]> {
@@ -341,13 +453,20 @@ export class VerificationService {
       );
       if (minor) {
         const link = athlete.guardians[0];
-        facts.push(['Under age', 'Yes. Guardian consent is required.'], ['Guardian consent', link ? `${CONSENT_STATUS_LABELS[link.status]} (${link.invitedName})` : 'None']);
+        facts.push(
+          ['Under age', 'Yes. Guardian consent is required.'],
+          ['Guardian consent', link ? `${CONSENT_STATUS_LABELS[link.status]} (${link.invitedName})` : 'None'],
+        );
       }
       if (row.type === 'PROFILE_PUBLICATION') facts.push(['Biography', athlete.bio]);
     }
     if (row.teamHistory) {
       const { team, role, startDate, endDate } = row.teamHistory;
-      facts.push(['Team', `${team.name} (${TEAM_TYPE_LABELS[team.type]})`], ['Role', role], ['Dates', `${isoDay(startDate)} to ${endDate ? isoDay(endDate) : 'now'}`]);
+      facts.push(
+        ['Team', `${team.name} (${TEAM_TYPE_LABELS[team.type]})`],
+        ['Role', role],
+        ['Dates', `${isoDay(startDate)} to ${endDate ? isoDay(endDate) : 'now'}`],
+      );
     }
     if (row.statistics) {
       const { season, competition, team, sourceType, sourceReference, values } = row.statistics;
@@ -361,15 +480,30 @@ export class VerificationService {
     }
     if (row.achievement) {
       const { title, issuer, year, description } = row.achievement;
-      facts.push(['Achievement', title], ['Awarded by', issuer], ['Year', String(year)], ['Description', description]);
+      facts.push(
+        ['Achievement', title],
+        ['Awarded by', issuer],
+        ['Year', String(year)],
+        ['Description', description],
+      );
     }
     if (row.scoutProfile) {
       const { fullName, jobTitle, country, organisation } = row.scoutProfile;
-      facts.push(['Full name', fullName], ['Job title', jobTitle], ['Country', country.name], ['Says they represent', organisation.name]);
+      facts.push(
+        ['Full name', fullName],
+        ['Job title', jobTitle],
+        ['Country', country.name],
+        ['Says they represent', organisation.name],
+      );
     }
     if (row.organisation) {
       const { name, type, country, website } = row.organisation;
-      facts.push(['Organisation', name], ['Type', ORGANISATION_TYPE_LABELS[type]], ['Country', country.name], ['Website', website]);
+      facts.push(
+        ['Organisation', name],
+        ['Type', ORGANISATION_TYPE_LABELS[type]],
+        ['Country', country.name],
+        ['Website', website],
+      );
     }
     return facts.flatMap(([label, value]) => (value ? [{ label, value }] : []));
   }
@@ -381,7 +515,8 @@ export class VerificationService {
 
 function subjectOf(row: CaseRow & VerificationCase): string {
   if (row.teamHistory) return `${row.athlete?.displayName}: ${row.teamHistory.team.name}`;
-  if (row.statistics) return `${row.athlete?.displayName}: ${row.statistics.competition.name}, ${row.statistics.season.name}`;
+  if (row.statistics)
+    return `${row.athlete?.displayName}: ${row.statistics.competition.name}, ${row.statistics.season.name}`;
   if (row.achievement) return `${row.athlete?.displayName}: ${row.achievement.title}`;
   return row.athlete?.displayName ?? row.scoutProfile?.fullName ?? row.organisation?.name ?? 'Unknown';
 }

@@ -13,7 +13,8 @@ import type { SearchParams } from '@/lib/format';
 export const metadata: Metadata = { title: 'Analytics' };
 
 const share = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : 'None yet');
-const hours = (value: number | null) => (value === null ? 'None yet' : value < 48 ? `${value} hours` : `${Math.round(value / 24)} days`);
+const hours = (value: number | null) =>
+  value === null ? 'None yet' : value < 48 ? `${value} hours` : `${Math.round(value / 24)} days`;
 
 function Completeness({ title, rows }: { title: string; rows: AdminAnalyticsDto['completenessBySport'] }) {
   return (
@@ -26,7 +27,8 @@ function Completeness({ title, rows }: { title: string; rows: AdminAnalyticsDto[
               <div className="flex justify-between gap-3">
                 <span>{row.label}</span>
                 <span className="tabular-nums">
-                  <strong>{row.average}%</strong> <span className="text-sm text-muted">of {row.count} players</span>
+                  <strong>{row.average}%</strong>{' '}
+                  <span className="text-sm text-muted">of {row.count} players</span>
                 </span>
               </div>
               <div aria-hidden className="mt-1 h-2 rounded-full bg-line">
@@ -36,7 +38,9 @@ function Completeness({ title, rows }: { title: string; rows: AdminAnalyticsDto[
           ))}
         </ul>
       ) : (
-        <Empty title="Not enough players yet">Groups under five are never shown, so nobody can be picked out.</Empty>
+        <Empty title="Not enough players yet">
+          Groups under five are never shown, so nobody can be picked out.
+        </Empty>
       )}
     </Card>
   );
@@ -53,7 +57,11 @@ export default async function Analytics({ searchParams }: { searchParams: Search
         title="Analytics"
         action={
           can(me, 'SUPPORT') && (
-            <a href={`/api/v1/admin/analytics.csv?days=${days}`} download className={buttonStyles({ variant: 'secondary' })}>
+            <a
+              href={`/api/v1/admin/analytics.csv?days=${days}`}
+              download
+              className={buttonStyles({ variant: 'secondary' })}
+            >
               <Download aria-hidden /> Download CSV
             </a>
           )
@@ -63,7 +71,12 @@ export default async function Analytics({ searchParams }: { searchParams: Search
       </PageTitle>
       <nav aria-label="Period" className="flex gap-2">
         {[7, 30, 90].map((period) => (
-          <Link key={period} href={`/admin/analytics?days=${period}`} aria-current={period === days ? 'page' : undefined} className="grid min-h-11 place-items-center rounded-control border border-line bg-white px-4 font-medium aria-[current=page]:border-pitch-700 aria-[current=page]:bg-pitch-100 aria-[current=page]:text-pitch-900">
+          <Link
+            key={period}
+            href={`/admin/analytics?days=${period}`}
+            aria-current={period === days ? 'page' : undefined}
+            className="grid min-h-11 place-items-center rounded-control border border-line bg-white px-4 font-medium aria-[current=page]:border-pitch-700 aria-[current=page]:bg-pitch-100 aria-[current=page]:text-pitch-900"
+          >
             {period} days
           </Link>
         ))}
@@ -76,20 +89,48 @@ export default async function Analytics({ searchParams }: { searchParams: Search
         <h2 className="mb-3 text-xl">In the last {days} days</h2>
         <dl className="grid gap-4 xs:grid-cols-2 xl:grid-cols-3">
           <Stat label="Searches" value={data.searches} />
-          <Stat label="Searches that led to a profile" value={share(data.profileViewsFromSearch, data.searches)} hint={`${data.profileViewsFromSearch} profile views from search`} />
+          <Stat
+            label="Searches that led to a profile"
+            value={share(data.profileViewsFromSearch, data.searches)}
+            hint={`${data.profileViewsFromSearch} profile views from search`}
+          />
           <Stat label="Profile views by scouts" value={data.scoutProfileViews} />
           <Stat label="Players added to shortlists" value={data.shortlistAdds} />
-          <Stat label="Typical time to verify" value={hours(data.medianVerificationHours)} hint="Half are faster, half are slower" />
-          <Stat label="Typical time to close a report" value={hours(data.medianReportHours)} hint="Half are faster, half are slower" />
+          <Stat
+            label="Typical time to verify"
+            value={hours(data.medianVerificationHours)}
+            hint="Half are faster, half are slower"
+          />
+          <Stat
+            label="Typical time to close a report"
+            value={hours(data.medianReportHours)}
+            hint="Half are faster, half are slower"
+          />
         </dl>
       </section>
       <section>
         <h2 className="mb-3 text-xl">All time</h2>
         <dl className="grid gap-4 xs:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Completed profiles" value={share(data.completedProfiles, data.athletes)} hint={`${data.completedProfiles} of ${data.athletes} players`} />
-          <Stat label="With a video" value={share(data.withVideo, data.athletes)} hint={`${data.withVideo} players`} />
-          <Stat label="With career records" value={share(data.withCareer, data.athletes)} hint={`${data.withCareer} players`} />
-          <Stat label="Scouts verified" value={share(data.verifiedScouts, data.scouts)} hint={`${data.verifiedScouts} of ${data.scouts} scouts`} />
+          <Stat
+            label="Completed profiles"
+            value={share(data.completedProfiles, data.athletes)}
+            hint={`${data.completedProfiles} of ${data.athletes} players`}
+          />
+          <Stat
+            label="With a video"
+            value={share(data.withVideo, data.athletes)}
+            hint={`${data.withVideo} players`}
+          />
+          <Stat
+            label="With career records"
+            value={share(data.withCareer, data.athletes)}
+            hint={`${data.withCareer} players`}
+          />
+          <Stat
+            label="Scouts verified"
+            value={share(data.verifiedScouts, data.scouts)}
+            hint={`${data.verifiedScouts} of ${data.scouts} scouts`}
+          />
         </dl>
       </section>
       <section>

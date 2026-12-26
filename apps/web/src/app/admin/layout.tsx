@@ -20,7 +20,11 @@ const SECTIONS: { href: string; label: string; needs?: AdminPermission[] }[] = [
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const me = await requireAdmin();
   return (
-    <Portal me={me} label="Administration" links={SECTIONS.filter(({ needs }) => !needs || can(me, ...needs))}>
+    <Portal
+      me={me}
+      label="Administration"
+      links={SECTIONS.filter(({ needs }) => !needs || can(me, ...needs))}
+    >
       {children}
     </Portal>
   );

@@ -27,10 +27,15 @@ import { AnyStatus, CurrentUser, Public } from './decorators.js';
 import { forwardCookies, toHeaders } from './headers.js';
 import { UsersService } from './users.service.js';
 
-const wrongPassword = () => new AppError(401, 'BAD_CREDENTIALS', 'That email and password do not match an account.');
-const badToken = () => new AppError(400, 'BAD_TOKEN', 'This link has expired or has already been used. Request a new one.');
+const wrongPassword = () =>
+  new AppError(401, 'BAD_CREDENTIALS', 'That email and password do not match an account.');
+const badToken = () =>
+  new AppError(400, 'BAD_TOKEN', 'This link has expired or has already been used. Request a new one.');
 
-async function orElse<T>(work: Promise<T>, onRefusal: (error: InstanceType<typeof APIError>) => Error): Promise<T> {
+async function orElse<T>(
+  work: Promise<T>,
+  onRefusal: (error: InstanceType<typeof APIError>) => Error,
+): Promise<T> {
   try {
     return await work;
   } catch (error) {
@@ -57,10 +62,13 @@ export class AuthController {
   async register(@ZBody(registerSchema) body: z.infer<typeof registerSchema>): Promise<{ ok: true }> {
     const { name, email, password, role } = body;
     await orElse(
-      this.auth.api.signUpEmail({ body: { name, email, password, signupRole: role } }).catch((error: unknown) => {
-        if (error instanceof APIError && String(error.body?.code).startsWith('USER_ALREADY_EXISTS')) return null;
-        throw error;
-      }),
+      this.auth.api
+        .signUpEmail({ body: { name, email, password, signupRole: role } })
+        .catch((error: unknown) => {
+          if (error instanceof APIError && String(error.body?.code).startsWith('USER_ALREADY_EXISTS'))
+            return null;
+          throw error;
+        }),
       (error) => new AppError(400, 'REGISTRATION_FAILED', error.message),
     );
     return { ok: true };
@@ -78,17 +86,29 @@ export class AuthController {
       this.auth.api.signInEmail({ body, headers: toHeaders(request), returnHeaders: true }),
       (error) =>
         error.body?.code === 'EMAIL_NOT_VERIFIED'
-          ? new AppError(403, 'EMAIL_NOT_VERIFIED', 'Confirm your email address first. We can send you a new link.')
+          ? new AppError(
+              403,
+              'EMAIL_NOT_VERIFIED',
+              'Confirm your email address first. We can send you a new link.',
+            )
           : wrongPassword(),
     );
     forwardCookies(headers, response);
-    await this.audit.log({ actorId: result.user.id, action: 'auth.login', entityType: 'User', entityId: result.user.id });
+    await this.audit.log({
+      actorId: result.user.id,
+      action: 'auth.login',
+      entityType: 'User',
+      entityId: result.user.id,
+    });
     return { ok: true };
   }
 
   @Post('logout')
   @HttpCode(200)
-  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<{ ok: true }> {
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ ok: true }> {
     const { headers } = await this.auth.api.signOut({ headers: toHeaders(request), returnHeaders: true });
     forwardCookies(headers, response);
     return { ok: true };
@@ -123,7 +143,10 @@ export class AuthController {
   @HttpCode(200)
   @Limit(10, 60)
   async reset(@ZBody(resetPasswordSchema) body: z.infer<typeof resetPasswordSchema>): Promise<{ ok: true }> {
-    await orElse(this.auth.api.resetPassword({ body: { token: body.token, newPassword: body.password } }), badToken);
+    await orElse(
+      this.auth.api.resetPassword({ body: { token: body.token, newPassword: body.password } }),
+      badToken,
+    );
     return { ok: true };
   }
 }
@@ -146,7 +169,10 @@ export class UsersController {
   }
 
   @Patch()
-  async update(@CurrentUser() user: SessionUser, @ZBody(updateMeSchema) body: z.infer<typeof updateMeSchema>): Promise<{ ok: true }> {
+  async update(
+    @CurrentUser() user: SessionUser,
+    @ZBody(updateMeSchema) body: z.infer<typeof updateMeSchema>,
+  ): Promise<{ ok: true }> {
     await this.users.rename(user, body.name);
     return { ok: true };
   }
@@ -161,11 +187,20 @@ export class UsersController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ ok: true }> {
     const { headers } = await orElse(
-      this.auth.api.changePassword({ body: { ...body, revokeOtherSessions: true }, headers: toHeaders(request), returnHeaders: true }),
+      this.auth.api.changePassword({
+        body: { ...body, revokeOtherSessions: true },
+        headers: toHeaders(request),
+        returnHeaders: true,
+      }),
       () => invalid('currentPassword', 'That is not your current password.'),
     );
     forwardCookies(headers, response);
-    await this.audit.log({ actorId: user.id, action: 'auth.password_changed', entityType: 'User', entityId: user.id });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'auth.password_changed',
+      entityType: 'User',
+      entityId: user.id,
+    });
     return { ok: true };
   }
 
@@ -176,8 +211,9 @@ export class UsersController {
     @ZBody(deleteAccountSchema) body: z.infer<typeof deleteAccountSchema>,
     @Req() request: Request,
   ): Promise<{ ok: true }> {
-    await orElse(this.auth.api.verifyPassword({ body: { password: body.password }, headers: toHeaders(request) }), () =>
-      invalid('password', 'That is not your password.'),
+    await orElse(
+      this.auth.api.verifyPassword({ body: { password: body.password }, headers: toHeaders(request) }),
+      () => invalid('password', 'That is not your password.'),
     );
     await this.users.requestDeletion(user);
     await this.prisma.session.deleteMany({ where: { userId: user.id, id: { not: user.sessionId } } });

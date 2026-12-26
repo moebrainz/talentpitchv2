@@ -19,7 +19,9 @@ export const AnyStatus = () => SetMetadata(ANY_STATUS, true);
 export interface AuthedRequest extends Request {
   user?: SessionUser;
 }
-const fromRequest = createParamDecorator((_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<AuthedRequest>().user);
+const fromRequest = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<AuthedRequest>().user,
+);
 /** The signed-in user. Only use on routes that are not @Public(). */
 export const CurrentUser = () => fromRequest();
 export const OptionalUser = () => fromRequest();

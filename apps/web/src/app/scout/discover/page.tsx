@@ -18,13 +18,26 @@ export default async function ScoutDiscover({ searchParams }: { searchParams: Se
   await requireScoutAccess();
   const params = await searchParams;
   const sport = SPORTS.find((entry) => entry === params.sport) ?? 'football';
-  const [reference, result] = await Promise.all([getReference(), load<Paged<AthleteCardDto>>(`/scouts/discover${toQuery({ ...params, sport })}`)]);
+  const [reference, result] = await Promise.all([
+    getReference(),
+    load<Paged<AthleteCardDto>>(`/scouts/discover${toQuery({ ...params, sport })}`),
+  ]);
   return (
     <>
-      <PageTitle title="Discover" action={<SportSwitch current={sport} href={(entry) => `/scout/discover?sport=${entry}`} />}>
+      <PageTitle
+        title="Discover"
+        action={<SportSwitch current={sport} href={(entry) => `/scout/discover?sport=${entry}`} />}
+      >
         Includes profiles that are open to verified scouts only.
       </PageTitle>
-      <DiscoveryFilters key={toQuery(params)} scout path="/scout/discover" sport={reference.sports.find((entry) => entry.id === sport)!} countries={reference.countries} params={params} />
+      <DiscoveryFilters
+        key={toQuery(params)}
+        scout
+        path="/scout/discover"
+        sport={reference.sports.find((entry) => entry.id === sport)!}
+        countries={reference.countries}
+        params={params}
+      />
       <p className="my-5 text-muted" role="status">
         {plural(result.total, 'player')} found
       </p>
@@ -40,7 +53,14 @@ export default async function ScoutDiscover({ searchParams }: { searchParams: Se
           ))}
         </CardGrid>
       ) : (
-        <Empty title="No players match" action={<ButtonLink variant="secondary" href={`/scout/discover?sport=${sport}`}>Clear all filters</ButtonLink>}>
+        <Empty
+          title="No players match"
+          action={
+            <ButtonLink variant="secondary" href={`/scout/discover?sport=${sport}`}>
+              Clear all filters
+            </ButtonLink>
+          }
+        >
           Try fewer filters. Players who left a detail empty do not match a filter on it.
         </Empty>
       )}

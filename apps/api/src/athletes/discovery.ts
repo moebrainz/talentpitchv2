@@ -8,10 +8,13 @@ import type { Prisma } from '../generated/prisma/client.js';
  */
 export function discoveryWhere(query: DiscoverSearch): Prisma.AthleteWhereInput {
   const and: Prisma.AthleteWhereInput[] = [{ sports: { some: { sportId: query.sport } } }];
-  const unlessHidden = (field: HideableField, where: Prisma.AthleteWhereInput) => and.push(where, { NOT: { hiddenFields: { has: field } } });
+  const unlessHidden = (field: HideableField, where: Prisma.AthleteWhereInput) =>
+    and.push(where, { NOT: { hiddenFields: { has: field } } });
 
   if (query.q) {
-    and.push({ OR: [{ displayName: { contains: query.q, mode: 'insensitive' } }, { publicId: query.q.toUpperCase() }] });
+    and.push({
+      OR: [{ displayName: { contains: query.q, mode: 'insensitive' } }, { publicId: query.q.toUpperCase() }],
+    });
   }
   if (query.country) and.push({ countryId: query.country });
   if (query.region) unlessHidden('region', { regionId: query.region });
@@ -33,7 +36,10 @@ export function discoveryWhere(query: DiscoverSearch): Prisma.AthleteWhereInput 
   if (query.sport === 'basketball' && query.hand) and.push({ basketball: { shootingHand: query.hand } });
   if (query.minHeight !== undefined || query.maxHeight !== undefined) {
     const heightCm = { gte: query.minHeight, lte: query.maxHeight };
-    unlessHidden('height', query.sport === 'football' ? { football: { heightCm } } : { basketball: { heightCm } });
+    unlessHidden(
+      'height',
+      query.sport === 'football' ? { football: { heightCm } } : { basketball: { heightCm } },
+    );
   }
   if (query.team) {
     unlessHidden('currentTeam', {
@@ -48,22 +54,30 @@ export function discoveryWhere(query: DiscoverSearch): Prisma.AthleteWhereInput 
     });
   }
   if (query.level?.length) {
-    unlessHidden('statistics', { statistics: { some: { sportId: query.sport, competition: { level: { in: query.level } } } } });
+    unlessHidden('statistics', {
+      statistics: { some: { sportId: query.sport, competition: { level: { in: query.level } } } },
+    });
   }
   if (query.metric && query.metricMin !== undefined) {
     unlessHidden('statistics', {
       statistics: {
         some: {
           sportId: query.sport,
-          values: { some: { metric: { key: query.metric, sportId: query.sport }, value: { gte: query.metricMin } } },
+          values: {
+            some: { metric: { key: query.metric, sportId: query.sport }, value: { gte: query.metricMin } },
+          },
         },
       },
     });
   }
   for (const type of query.verified ?? []) {
     if (type === 'ATHLETE_IDENTITY') and.push({ cases: { some: { type, status: 'VERIFIED' } } });
-    if (type === 'TEAM_HISTORY') unlessHidden('careerHistory', { career: { some: { sportId: query.sport, verification: 'VERIFIED' } } });
-    if (type === 'STATISTICS') unlessHidden('statistics', { statistics: { some: { sportId: query.sport, verification: 'VERIFIED' } } });
+    if (type === 'TEAM_HISTORY')
+      unlessHidden('careerHistory', { career: { some: { sportId: query.sport, verification: 'VERIFIED' } } });
+    if (type === 'STATISTICS')
+      unlessHidden('statistics', {
+        statistics: { some: { sportId: query.sport, verification: 'VERIFIED' } },
+      });
   }
   return { AND: and };
 }

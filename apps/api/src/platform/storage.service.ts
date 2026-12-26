@@ -34,7 +34,13 @@ export class StorageService {
   async put(key: string, body: Buffer, mimeType: string): Promise<void> {
     if (this.s3) {
       await this.s3.send(
-        new PutObjectCommand({ Bucket: this.config.S3_BUCKET, Key: key, Body: body, ContentType: mimeType, CacheControl: 'private, max-age=3600' }),
+        new PutObjectCommand({
+          Bucket: this.config.S3_BUCKET,
+          Key: key,
+          Body: body,
+          ContentType: mimeType,
+          CacheControl: 'private, max-age=3600',
+        }),
       );
       return;
     }

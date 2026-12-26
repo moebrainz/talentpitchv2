@@ -1,4 +1,17 @@
-import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   achievementSchema,
@@ -56,7 +69,10 @@ export class AthletesController {
 
   @Post()
   @Roles('ATHLETE')
-  create(@CurrentUser() user: SessionUser, @ZBody(createAthleteSchema) body: z.infer<typeof createAthleteSchema>) {
+  create(
+    @CurrentUser() user: SessionUser,
+    @ZBody(createAthleteSchema) body: z.infer<typeof createAthleteSchema>,
+  ) {
     return this.athletes.create(user, body);
   }
 
@@ -71,7 +87,12 @@ export class AthletesController {
   @Public()
   @HttpCode(202)
   @Limit(60, 1)
-  async view(@Param('publicId') publicId: string, @Query('from') from: string, @Req() request: Request, @OptionalUser() user?: SessionUser) {
+  async view(
+    @Param('publicId') publicId: string,
+    @Query('from') from: string,
+    @Req() request: Request,
+    @OptionalUser() user?: SessionUser,
+  ) {
     const who = user?.id ?? `${request.ip}|${request.headers['user-agent'] ?? ''}`;
     const key = hmac(this.config.SIGNING_SECRET, `view:${isoDay(new Date())}:${who}`);
     await this.athletes.recordView(await this.access.viewer(user), publicId, key, from === 'search');
@@ -94,25 +115,41 @@ export class AthletesController {
   }
 
   @Patch(':ref')
-  async update(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(updateAthleteSchema) body: z.infer<typeof updateAthleteSchema>) {
+  async update(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(updateAthleteSchema) body: z.infer<typeof updateAthleteSchema>,
+  ) {
     await this.athletes.update(user, ref, body);
     return OK;
   }
 
   @Put(':ref/privacy')
-  async privacy(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(privacySchema) body: z.infer<typeof privacySchema>) {
+  async privacy(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(privacySchema) body: z.infer<typeof privacySchema>,
+  ) {
     await this.athletes.setPrivacy(user, ref, body);
     return OK;
   }
 
   @Put(':ref/football-profile')
-  async football(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(footballProfileSchema) body: z.infer<typeof footballProfileSchema>) {
+  async football(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(footballProfileSchema) body: z.infer<typeof footballProfileSchema>,
+  ) {
     await this.athletes.setFootball(user, ref, body);
     return OK;
   }
 
   @Put(':ref/basketball-profile')
-  async basketball(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(basketballProfileSchema) body: z.infer<typeof basketballProfileSchema>) {
+  async basketball(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(basketballProfileSchema) body: z.infer<typeof basketballProfileSchema>,
+  ) {
     await this.athletes.setBasketball(user, ref, body);
     return OK;
   }
@@ -132,13 +169,22 @@ export class AthletesController {
   }
 
   @Post(':ref/team-history')
-  async addCareer(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(teamHistorySchema) body: z.infer<typeof teamHistorySchema>) {
+  async addCareer(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(teamHistorySchema) body: z.infer<typeof teamHistorySchema>,
+  ) {
     await this.records.saveCareer(user, ref, null, body);
     return OK;
   }
 
   @Patch(':ref/team-history/:id')
-  async editCareer(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @Uuid() id: string, @ZBody(teamHistorySchema) body: z.infer<typeof teamHistorySchema>) {
+  async editCareer(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @Uuid() id: string,
+    @ZBody(teamHistorySchema) body: z.infer<typeof teamHistorySchema>,
+  ) {
     await this.records.saveCareer(user, ref, id, body);
     return OK;
   }
@@ -150,13 +196,22 @@ export class AthletesController {
   }
 
   @Post(':ref/statistics')
-  async addStatistics(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(statisticsSchema) body: z.infer<typeof statisticsSchema>) {
+  async addStatistics(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(statisticsSchema) body: z.infer<typeof statisticsSchema>,
+  ) {
     await this.records.saveStatistics(user, ref, null, body);
     return OK;
   }
 
   @Patch(':ref/statistics/:id')
-  async editStatistics(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @Uuid() id: string, @ZBody(statisticsSchema) body: z.infer<typeof statisticsSchema>) {
+  async editStatistics(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @Uuid() id: string,
+    @ZBody(statisticsSchema) body: z.infer<typeof statisticsSchema>,
+  ) {
     await this.records.saveStatistics(user, ref, id, body);
     return OK;
   }
@@ -168,13 +223,22 @@ export class AthletesController {
   }
 
   @Post(':ref/achievements')
-  async addAchievement(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(achievementSchema) body: z.infer<typeof achievementSchema>) {
+  async addAchievement(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(achievementSchema) body: z.infer<typeof achievementSchema>,
+  ) {
     await this.records.saveAchievement(user, ref, null, body);
     return OK;
   }
 
   @Patch(':ref/achievements/:id')
-  async editAchievement(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @Uuid() id: string, @ZBody(achievementSchema) body: z.infer<typeof achievementSchema>) {
+  async editAchievement(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @Uuid() id: string,
+    @ZBody(achievementSchema) body: z.infer<typeof achievementSchema>,
+  ) {
     await this.records.saveAchievement(user, ref, id, body);
     return OK;
   }

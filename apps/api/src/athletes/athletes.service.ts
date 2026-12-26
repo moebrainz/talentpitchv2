@@ -21,7 +21,12 @@ import { AppError, conflict, invalid, notFound } from '../common/errors.js';
 import { daysFromNow, isoDay, paged, parseDay, publicId, skipTake, today } from '../common/util.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { MediaService } from '../media/media.service.js';
-import { AccessService, type ManagedAthlete, type SessionUser, type Viewer } from '../platform/access.service.js';
+import {
+  AccessService,
+  type ManagedAthlete,
+  type SessionUser,
+  type Viewer,
+} from '../platform/access.service.js';
 import { AuditService } from '../platform/audit.service.js';
 import { SettingsService } from '../platform/settings.service.js';
 import { StorageService } from '../platform/storage.service.js';
@@ -68,7 +73,8 @@ export class AthletesService {
       throw invalid('dateOfBirth', `You need to be at least ${minimumAge} to create a profile.`);
     }
     await this.assertPlace(body.countryId, body.regionId);
-    if (await this.prisma.athlete.findUnique({ where: { userId: user.id } })) throw conflict('You already have an athlete profile.');
+    if (await this.prisma.athlete.findUnique({ where: { userId: user.id } }))
+      throw conflict('You already have an athlete profile.');
     const athlete = await this.prisma.athlete.create({
       data: {
         publicId: publicId('UT'),
@@ -80,7 +86,12 @@ export class AthletesService {
         sports: { create: { sportId: body.sport, isPrimary: true } },
       },
     });
-    await this.audit.log({ actorId: user.id, action: 'athlete.create', entityType: 'Athlete', entityId: athlete.id });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'athlete.create',
+      entityType: 'Athlete',
+      entityId: athlete.id,
+    });
     await this.touch(athlete.id);
     return this.managedDto(user, 'me');
   }
@@ -97,9 +108,13 @@ export class AthletesService {
     await this.prisma.$transaction(async (tx) => {
       await tx.athlete.update({ where: { id: athlete.id }, data: fields });
       if (primarySport) {
-        if (!athlete.sports.some((entry) => entry.sportId === primarySport)) throw invalid('primarySport', 'Add that sport to your profile first.');
+        if (!athlete.sports.some((entry) => entry.sportId === primarySport))
+          throw invalid('primarySport', 'Add that sport to your profile first.');
         await tx.athleteSport.updateMany({ where: { athleteId: athlete.id }, data: { isPrimary: false } });
-        await tx.athleteSport.update({ where: { athleteId_sportId: { athleteId: athlete.id, sportId: primarySport } }, data: { isPrimary: true } });
+        await tx.athleteSport.update({
+          where: { athleteId_sportId: { athleteId: athlete.id, sportId: primarySport } },
+          data: { isPrimary: true },
+        });
       }
       await this.changed(user, athlete, 'athlete.update', Object.keys(body), tx);
     });
@@ -107,18 +122,29 @@ export class AthletesService {
 
   async setPrivacy(user: SessionUser, ref: string, body: z.infer<typeof privacySchema>): Promise<void> {
     const athlete = await this.access.managed(user, ref);
-    await this.prisma.athlete.update({ where: { id: athlete.id }, data: { ...body, hiddenFields: [...new Set(body.hiddenFields)] } });
+    await this.prisma.athlete.update({
+      where: { id: athlete.id },
+      data: { ...body, hiddenFields: [...new Set(body.hiddenFields)] },
+    });
     await this.changed(user, athlete, 'athlete.privacy', ['visibility', 'hiddenFields']);
   }
 
-  async setFootball(user: SessionUser, ref: string, body: z.infer<typeof footballProfileSchema>): Promise<void> {
+  async setFootball(
+    user: SessionUser,
+    ref: string,
+    body: z.infer<typeof footballProfileSchema>,
+  ): Promise<void> {
     const { primaryPositionId, secondaryPositionIds, ...fields } = body;
     await this.setSport(user, ref, 'football', primaryPositionId, secondaryPositionIds, (tx, athleteId) =>
       tx.footballProfile.upsert({ where: { athleteId }, create: { athleteId, ...fields }, update: fields }),
     );
   }
 
-  async setBasketball(user: SessionUser, ref: string, body: z.infer<typeof basketballProfileSchema>): Promise<void> {
+  async setBasketball(
+    user: SessionUser,
+    ref: string,
+    body: z.infer<typeof basketballProfileSchema>,
+  ): Promise<void> {
     const { primaryPositionId, secondaryPositionIds, ...fields } = body;
     await this.setSport(user, ref, 'basketball', primaryPositionId, secondaryPositionIds, (tx, athleteId) =>
       tx.basketballProfile.upsert({ where: { athleteId }, create: { athleteId, ...fields }, update: fields }),
@@ -140,7 +166,8 @@ export class AthletesService {
     }
     const ids = [primaryId, ...secondaryIds];
     const valid = await this.prisma.position.count({ where: { id: { in: ids }, sportId, active: true } });
-    if (valid !== ids.length) throw invalid('primaryPositionId', 'Choose positions from the list for this sport.');
+    if (valid !== ids.length)
+      throw invalid('primaryPositionId', 'Choose positions from the list for this sport.');
     await this.prisma.$transaction(async (tx) => {
       if (adding) await tx.athleteSport.create({ data: { athleteId: athlete.id, sportId } });
       await tx.athletePosition.deleteMany({ where: { athleteId: athlete.id, position: { sportId } } });
@@ -164,9 +191,21 @@ export class AthletesService {
   }
 
   /** Records who changed what, then refreshes completeness and the last-updated date. */
-  async changed(user: SessionUser, athlete: Pick<ManagedAthlete, 'id' | 'byGuardian'>, action: string, fields: string[], db: Db = this.prisma): Promise<void> {
+  async changed(
+    user: SessionUser,
+    athlete: Pick<ManagedAthlete, 'id' | 'byGuardian'>,
+    action: string,
+    fields: string[],
+    db: Db = this.prisma,
+  ): Promise<void> {
     await this.audit.log(
-      { actorId: user.id, action, entityType: 'Athlete', entityId: athlete.id, metadata: { fields, ...(athlete.byGuardian && { byGuardian: true }) } },
+      {
+        actorId: user.id,
+        action,
+        entityType: 'Athlete',
+        entityId: athlete.id,
+        metadata: { fields, ...(athlete.byGuardian && { byGuardian: true }) },
+      },
       db,
     );
     await this.touch(athlete.id, db);
@@ -175,7 +214,10 @@ export class AthletesService {
   async touch(athleteId: string, db: Db = this.prisma): Promise<void> {
     const row = await db.athlete.findUniqueOrThrow({ where: { id: athleteId }, include: profileInclude });
     const { percent } = await this.completion(row, db);
-    await db.athlete.update({ where: { id: athleteId }, data: { completeness: percent, updatedAt: new Date() } });
+    await db.athlete.update({
+      where: { id: athleteId },
+      data: { completeness: percent, updatedAt: new Date() },
+    });
   }
 
   private async completion(row: ProfileRow, db: Db = this.prisma) {
@@ -187,18 +229,33 @@ export class AthletesService {
 
   async publish(user: SessionUser, ref: string): Promise<void> {
     const athlete = await this.access.managed(user, ref);
-    if (athlete.status === 'RESTRICTED') throw conflict('A moderator has restricted this profile. You can appeal from your account page.');
-    if (athlete.status === 'IN_REVIEW' || athlete.status === 'PUBLISHED') throw conflict('This profile has already been submitted.');
-    const row = await this.prisma.athlete.findUniqueOrThrow({ where: { id: athlete.id }, include: profileInclude });
+    if (athlete.status === 'RESTRICTED')
+      throw conflict('A moderator has restricted this profile. You can appeal from your account page.');
+    if (athlete.status === 'IN_REVIEW' || athlete.status === 'PUBLISHED')
+      throw conflict('This profile has already been submitted.');
+    const row = await this.prisma.athlete.findUniqueOrThrow({
+      where: { id: athlete.id },
+      include: profileInclude,
+    });
     const missing = (await this.completion(row)).items.filter((item) => item.required && !item.done);
     if (missing.length > 0) {
-      throw new AppError(409, 'PROFILE_INCOMPLETE', `Before you publish: ${missing.map((item) => item.label.toLowerCase()).join(', ')}.`);
+      throw new AppError(
+        409,
+        'PROFILE_INCOMPLETE',
+        `Before you publish: ${missing.map((item) => item.label.toLowerCase()).join(', ')}.`,
+      );
     }
     await this.prisma.$transaction(async (tx) => {
       if (athlete.approvedAt) {
-        await tx.athlete.update({ where: { id: athlete.id }, data: { status: 'PUBLISHED', statusReason: null } });
+        await tx.athlete.update({
+          where: { id: athlete.id },
+          data: { status: 'PUBLISHED', statusReason: null },
+        });
       } else {
-        await tx.athlete.update({ where: { id: athlete.id }, data: { status: 'IN_REVIEW', statusReason: null } });
+        await tx.athlete.update({
+          where: { id: athlete.id },
+          data: { status: 'IN_REVIEW', statusReason: null },
+        });
         await tx.verificationCase.create({
           data: {
             type: 'PROFILE_PUBLICATION',
@@ -208,7 +265,10 @@ export class AthletesService {
           },
         });
       }
-      await this.audit.log({ actorId: user.id, action: 'athlete.publish', entityType: 'Athlete', entityId: athlete.id }, tx);
+      await this.audit.log(
+        { actorId: user.id, action: 'athlete.publish', entityType: 'Athlete', entityId: athlete.id },
+        tx,
+      );
     });
   }
 
@@ -216,12 +276,26 @@ export class AthletesService {
     const athlete = await this.access.managed(user, ref);
     if (athlete.status === 'RESTRICTED') throw conflict('A moderator has already hidden this profile.');
     await this.prisma.$transaction(async (tx) => {
-      await tx.athlete.update({ where: { id: athlete.id }, data: { status: 'DEACTIVATED', featured: false } });
-      await tx.verificationCase.updateMany({
-        where: { athleteId: athlete.id, type: 'PROFILE_PUBLICATION', status: { in: ['PENDING', 'IN_REVIEW', 'MORE_INFO_REQUIRED'] } },
-        data: { status: 'EXPIRED', decidedAt: new Date(), decisionNote: 'The profile was deactivated before review finished.' },
+      await tx.athlete.update({
+        where: { id: athlete.id },
+        data: { status: 'DEACTIVATED', featured: false },
       });
-      await this.audit.log({ actorId: user.id, action: 'athlete.deactivate', entityType: 'Athlete', entityId: athlete.id }, tx);
+      await tx.verificationCase.updateMany({
+        where: {
+          athleteId: athlete.id,
+          type: 'PROFILE_PUBLICATION',
+          status: { in: ['PENDING', 'IN_REVIEW', 'MORE_INFO_REQUIRED'] },
+        },
+        data: {
+          status: 'EXPIRED',
+          decidedAt: new Date(),
+          decisionNote: 'The profile was deactivated before review finished.',
+        },
+      });
+      await this.audit.log(
+        { actorId: user.id, action: 'athlete.deactivate', entityType: 'Athlete', entityId: athlete.id },
+        tx,
+      );
     });
   }
 
@@ -229,7 +303,10 @@ export class AthletesService {
 
   async managedDto(user: SessionUser, ref: string): Promise<ManagedAthleteDto> {
     const athlete = await this.access.managed(user, ref);
-    const row = await this.prisma.athlete.findUniqueOrThrow({ where: { id: athlete.id }, include: profileInclude });
+    const row = await this.prisma.athlete.findUniqueOrThrow({
+      where: { id: athlete.id },
+      include: profileInclude,
+    });
     const completion = await this.completion(row);
     const link = row.guardians[0];
     const media = await Promise.all(row.media.map((item) => this.media.toManaged(item)));
@@ -243,7 +320,9 @@ export class AthletesService {
       countryId: row.countryId,
       regionId: row.regionId,
       city: row.city,
-      photoUrl: media.find((item) => item.purpose === 'PROFILE_PHOTO' && item.moderation !== 'REJECTED')?.thumbUrl ?? null,
+      photoUrl:
+        media.find((item) => item.purpose === 'PROFILE_PHOTO' && item.moderation !== 'REJECTED')?.thumbUrl ??
+        null,
       status: row.status,
       statusReason: row.statusReason,
       visibility: row.visibility,
@@ -263,7 +342,9 @@ export class AthletesService {
       verifications: row.cases.map((entry) => toCaseDto(entry, row)),
       identityStatus: row.cases.find((entry) => entry.type === 'ATHLETE_IDENTITY')?.status ?? 'NOT_SUBMITTED',
       completion,
-      publishBlockers: completion.items.filter((item) => item.required && !item.done).map((item) => item.label),
+      publishBlockers: completion.items
+        .filter((item) => item.required && !item.done)
+        .map((item) => item.label),
       guardian: link
         ? {
             status: link.status,
@@ -281,7 +362,10 @@ export class AthletesService {
   }
 
   async profile(viewer: Viewer, id: string): Promise<AthleteProfileDto> {
-    const visible = await this.prisma.athlete.findFirst({ where: { AND: [{ publicId: id }, await this.access.visibleTo(viewer)] }, select: { id: true } });
+    const visible = await this.prisma.athlete.findFirst({
+      where: { AND: [{ publicId: id }, await this.access.visibleTo(viewer)] },
+      select: { id: true },
+    });
     if (!visible) throw notFound('That profile');
     return this.profileDto(visible.id, viewer, viewer.scout ? 'SCOUT' : 'PUBLIC');
   }
@@ -297,7 +381,11 @@ export class AthletesService {
     return this.profileDto(id, {}, 'ADMIN');
   }
 
-  private async profileDto(id: string, viewer: Viewer, kind: AthleteProfileDto['viewer']['kind']): Promise<AthleteProfileDto> {
+  private async profileDto(
+    id: string,
+    viewer: Viewer,
+    kind: AthleteProfileDto['viewer']['kind'],
+  ): Promise<AthleteProfileDto> {
     const row = await this.prisma.athlete.findUniqueOrThrow({ where: { id }, include: profileInclude });
     const admin = kind === 'ADMIN';
     const hidden = admin ? [] : (row.hiddenFields as HideableField[]);
@@ -315,18 +403,28 @@ export class AthletesService {
       region: shows('region') ? (row.region?.name ?? null) : null,
       city: shows('city') && (!minor || admin) ? row.city : null,
       photoUrl: portrait?.storageKey ? await this.storage.url(portrait.storageKey) : null,
-      sports: toSportProfiles(row).map((sport) => (shows('height') ? sport : { ...sport, heightCm: null, wingspanCm: null })),
+      sports: toSportProfiles(row).map((sport) =>
+        shows('height') ? sport : { ...sport, heightCm: null, wingspanCm: null },
+      ),
       currentTeams: shows('currentTeam')
         ? row.career
             .filter((entry) => !entry.endDate && entry.verification === 'VERIFIED')
-            .map((entry) => ({ sport: entry.sportId as SportId, teamName: toCareer(entry, admin).teamName, verification: entry.verification }))
+            .map((entry) => ({
+              sport: entry.sportId as SportId,
+              teamName: toCareer(entry, admin).teamName,
+              verification: entry.verification,
+            }))
         : [],
       career: shows('careerHistory')
-        ? row.career.filter((entry) => shows('currentTeam') || entry.endDate).map((entry) => toCareer(entry, admin))
+        ? row.career
+            .filter((entry) => shows('currentTeam') || entry.endDate)
+            .map((entry) => toCareer(entry, admin))
         : [],
       statistics: shows('statistics')
         ? row.statistics.map((entry) => {
-            const secret = !shows('currentTeam') && row.career.some((spell) => !spell.endDate && spell.teamId === entry.teamId);
+            const secret =
+              !shows('currentTeam') &&
+              row.career.some((spell) => !spell.endDate && spell.teamId === entry.teamId);
             return { ...toStatistics(entry, admin), ...(secret && { teamName: 'Team not shown' }) };
           })
         : [],
@@ -360,7 +458,11 @@ export class AthletesService {
     };
   }
 
-  private async contactPath(viewer: Viewer, row: ProfileRow, minor: boolean): Promise<AthleteProfileDto['viewer']['contact']> {
+  private async contactPath(
+    viewer: Viewer,
+    row: ProfileRow,
+    minor: boolean,
+  ): Promise<AthleteProfileDto['viewer']['contact']> {
     if (!viewer.user) return 'SIGN_IN';
     if (!viewer.scout) return 'NOT_AVAILABLE';
     const latest = await this.prisma.connectionRequest.findFirst({
@@ -369,13 +471,22 @@ export class AthletesService {
     });
     if (latest) return latest.status === 'ACCEPTED' ? 'CONNECTED' : 'OPEN_REQUEST';
     if (!minor) return 'AVAILABLE';
-    return row.guardians[0]?.status === 'GRANTED' && row.guardians[0].allowConnectionRequests ? 'AVAILABLE_VIA_GUARDIAN' : 'NOT_AVAILABLE';
+    return row.guardians[0]?.status === 'GRANTED' && row.guardians[0].allowConnectionRequests
+      ? 'AVAILABLE_VIA_GUARDIAN'
+      : 'NOT_AVAILABLE';
   }
 
   async search(viewer: Viewer, query: DiscoverSearch): Promise<Paged<AthleteCardDto>> {
-    const where: Prisma.AthleteWhereInput = { AND: [await this.access.visibleTo(viewer), discoveryWhere(query)] };
+    const where: Prisma.AthleteWhereInput = {
+      AND: [await this.access.visibleTo(viewer), discoveryWhere(query)],
+    };
     const [rows, total] = await Promise.all([
-      this.prisma.athlete.findMany({ where, select: cardSelect, orderBy: ORDER[query.sort], ...skipTake(query.page, query.pageSize) }),
+      this.prisma.athlete.findMany({
+        where,
+        select: cardSelect,
+        orderBy: ORDER[query.sort],
+        ...skipTake(query.page, query.pageSize),
+      }),
       this.prisma.athlete.count({ where }),
     ]);
     const items = await Promise.all(rows.map((row) => toCard(row, this.storage, query.sport)));
@@ -385,7 +496,9 @@ export class AthletesService {
 
   async featured(sport: SportId, take = 4): Promise<AthleteCardDto[]> {
     const rows = await this.prisma.athlete.findMany({
-      where: { AND: [await this.access.visibleTo({}), { featured: true, sports: { some: { sportId: sport } } }] },
+      where: {
+        AND: [await this.access.visibleTo({}), { featured: true, sports: { some: { sportId: sport } } }],
+      },
       select: cardSelect,
       orderBy: ORDER.updated,
       take,
@@ -399,12 +512,17 @@ export class AthletesService {
       where: { AND: [{ id: { in: ids } }, await this.access.visibleTo(viewer)] },
       select: cardSelect,
     });
-    return new Map(await Promise.all(rows.map(async (row) => [row.id, await toCard(row, this.storage, sport)] as const)));
+    return new Map(
+      await Promise.all(rows.map(async (row) => [row.id, await toCard(row, this.storage, sport)] as const)),
+    );
   }
 
   /** The internal id of an athlete this viewer can see. */
   async visibleId(viewer: Viewer, id: string): Promise<string> {
-    const row = await this.prisma.athlete.findFirst({ where: { AND: [{ publicId: id }, await this.access.visibleTo(viewer)] }, select: { id: true } });
+    const row = await this.prisma.athlete.findFirst({
+      where: { AND: [{ publicId: id }, await this.access.visibleTo(viewer)] },
+      select: { id: true },
+    });
     if (!row) throw notFound('That profile');
     return row.id;
   }
@@ -424,13 +542,21 @@ export class AthletesService {
     const athlete = await this.access.managed(user, ref);
     const since = parseDay(isoDay(daysFromNow(1 - days)));
     const [rows, shortlisted, openRequests] = await Promise.all([
-      this.prisma.profileView.groupBy({ by: ['day', 'byScout'], where: { athleteId: athlete.id, day: { gte: since } }, _count: true }),
-      this.prisma.shortlistAthlete.findMany({ where: { athleteId: athlete.id }, select: { shortlist: { select: { ownerId: true } } } }),
+      this.prisma.profileView.groupBy({
+        by: ['day', 'byScout'],
+        where: { athleteId: athlete.id, day: { gte: since } },
+        _count: true,
+      }),
+      this.prisma.shortlistAthlete.findMany({
+        where: { athleteId: athlete.id },
+        select: { shortlist: { select: { ownerId: true } } },
+      }),
       this.prisma.connectionRequest.count({ where: { athleteId: athlete.id, status: 'PENDING' } }),
     ]);
     const views = Array.from({ length: days }, (_, index) => {
       const date = isoDay(new Date(since.getTime() + index * 86_400_000));
-      const on = (byScout: boolean) => rows.find((row) => isoDay(row.day) === date && row.byScout === byScout)?._count ?? 0;
+      const on = (byScout: boolean) =>
+        rows.find((row) => isoDay(row.day) === date && row.byScout === byScout)?._count ?? 0;
       return { date, public: on(false), scouts: on(true) };
     });
     const scoutViews = views.reduce((sum, view) => sum + view.scouts, 0);

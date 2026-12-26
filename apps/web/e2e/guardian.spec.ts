@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { approve, linkFor, person, signUp, unique, yearsAgo } from './helpers';
 
-test('an under-age player stays hidden until a guardian agrees, and the guardian answers scouts', async ({ page, browser }) => {
+test('an under-age player stays hidden until a guardian agrees, and the guardian answers scouts', async ({
+  page,
+  browser,
+}) => {
   const stamp = unique();
   const name = `Young Test ${stamp}`;
   const guardianEmail = `parent${stamp}@example.com`;
@@ -32,7 +35,10 @@ test('an under-age player stays hidden until a guardian agrees, and the guardian
 
   const invitation = await linkFor(guardianEmail, '/guardian/invitation');
   await page.goto(invitation);
-  await expect(page.getByRole('heading', { name: 'Use the invited email address' }), 'the player cannot consent for themselves').toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Use the invited email address' }),
+    'the player cannot consent for themselves',
+  ).toBeVisible();
 
   const guardian = await person(browser);
   await signUp(guardian, 'Parent or guardian', 'Parent Example', guardianEmail);
@@ -54,7 +60,10 @@ test('an under-age player stays hidden until a guardian agrees, and the guardian
 
   const visitor = await person(browser);
   await visitor.goto(`/discover?q=${encodeURIComponent(name)}`);
-  await expect(visitor.getByText('No players match'), 'minors are not public without permission').toBeVisible();
+  await expect(
+    visitor.getByText('No players match'),
+    'minors are not public without permission',
+  ).toBeVisible();
 
   const scout = await person(browser, 'scout@example.com');
   await scout.goto(`/scout/discover?q=${encodeURIComponent(name)}`);
@@ -63,12 +72,17 @@ test('an under-age player stays hidden until a guardian agrees, and the guardian
   const dialog = scout.getByRole('dialog');
   await expect(dialog.getByText(/goes to their parent or guardian/)).toBeVisible();
   await dialog.getByLabel('Purpose').selectOption({ label: 'Discuss a trial' });
-  await dialog.getByLabel('Message').fill('We run an under-17 assessment day next month and would like to invite this player.');
+  await dialog
+    .getByLabel('Message')
+    .fill('We run an under-17 assessment day next month and would like to invite this player.');
   await dialog.getByRole('button', { name: 'Send request' }).click();
   await expect(scout.getByText(/request waiting for an answer/)).toBeVisible();
 
   await page.goto('/athlete/requests');
-  await expect(page.getByText('No requests yet'), 'the player does not see it before the guardian decides').toBeVisible();
+  await expect(
+    page.getByText('No requests yet'),
+    'the player does not see it before the guardian decides',
+  ).toBeVisible();
 
   await guardian.goto('/guardian/requests');
   await guardian.getByRole('button', { name: 'Approve' }).click();

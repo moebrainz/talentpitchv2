@@ -45,7 +45,9 @@ export class GuardiansService {
     const athlete = await this.access.managed(user, 'me');
     if (!athlete.minor) throw conflict('You are old enough to manage your own profile.');
     if (body.email === user.email) throw invalid('email', 'Use your parent or guardian’s own email address.');
-    const live = await this.prisma.guardianRelationship.findFirst({ where: { athleteId: athlete.id, status: { in: ['PENDING', 'GRANTED'] } } });
+    const live = await this.prisma.guardianRelationship.findFirst({
+      where: { athleteId: athlete.id, status: { in: ['PENDING', 'GRANTED'] } },
+    });
     if (live?.status === 'GRANTED') throw conflict('Your guardian has already given consent.');
     const token = randomBytes(32).toString('base64url');
     await this.prisma.$transaction(async (tx) => {
@@ -72,17 +74,31 @@ export class GuardiansService {
         ],
         tx,
       );
-      await this.audit.log({ actorId: user.id, action: 'guardian.invite', entityType: 'GuardianRelationship', entityId: link.id }, tx);
+      await this.audit.log(
+        {
+          actorId: user.id,
+          action: 'guardian.invite',
+          entityType: 'GuardianRelationship',
+          entityId: link.id,
+        },
+        tx,
+      );
     });
   }
 
-  private async byToken(token: string): Promise<GuardianRelationship & { athlete: { displayName: string; id: string; userId: string } }> {
+  private async byToken(
+    token: string,
+  ): Promise<GuardianRelationship & { athlete: { displayName: string; id: string; userId: string } }> {
     const link = await this.prisma.guardianRelationship.findUnique({
       where: { tokenHash: sha256(token) },
       include: { athlete: { select: { id: true, displayName: true, userId: true } } },
     });
     if (!link || !link.tokenExpiresAt || link.tokenExpiresAt < new Date()) {
-      throw new AppError(404, 'BAD_TOKEN', 'This invitation has expired or has been replaced. Ask the athlete to send a new one.');
+      throw new AppError(
+        404,
+        'BAD_TOKEN',
+        'This invitation has expired or has been replaced. Ask the athlete to send a new one.',
+      );
     }
     return link;
   }
@@ -90,13 +106,23 @@ export class GuardiansService {
   async invitation(user: SessionUser, token: string): Promise<GuardianInviteDto> {
     const link = await this.byToken(token);
     const emailMatches = link.invitedEmail === user.email;
-    return { athleteName: emailMatches ? link.athlete.displayName : '', relationship: link.relationship, emailMatches, status: link.status };
+    return {
+      athleteName: emailMatches ? link.athlete.displayName : '',
+      relationship: link.relationship,
+      emailMatches,
+      status: link.status,
+    };
   }
 
-  async decide(user: SessionUser, token: string, body: z.infer<typeof guardianDecisionSchema>): Promise<void> {
+  async decide(
+    user: SessionUser,
+    token: string,
+    body: z.infer<typeof guardianDecisionSchema>,
+  ): Promise<void> {
     const link = await this.byToken(token);
     // Holding the link is not enough: the invited address must also have been confirmed by signing up with it.
-    if (link.invitedEmail !== user.email) throw forbidden('This invitation was sent to a different email address.', 'WRONG_ACCOUNT');
+    if (link.invitedEmail !== user.email)
+      throw forbidden('This invitation was sent to a different email address.', 'WRONG_ACCOUNT');
     if (link.athlete.userId === user.id) throw forbidden('You cannot give consent for yourself.');
     if (link.status !== 'PENDING') throw conflict('This invitation has already been answered.');
     const granted = body.decision === 'GRANT';
@@ -110,7 +136,10 @@ export class GuardiansService {
           consentVersion: CONSENT_VERSION,
           tokenHash: null,
           tokenExpiresAt: null,
-          ...(granted && { allowPublicProfile: body.allowPublicProfile, allowConnectionRequests: body.allowConnectionRequests }),
+          ...(granted && {
+            allowPublicProfile: body.allowPublicProfile,
+            allowConnectionRequests: body.allowConnectionRequests,
+          }),
         },
       });
       if (!count) throw conflict('This invitation has already been answered.');
@@ -134,8 +163,16 @@ export class GuardiansService {
       await this.notifications.notify(
         link.athlete.userId,
         granted
-          ? { title: 'Your guardian gave consent', body: 'You can now submit your profile to be published.', href: '/athlete' }
-          : { title: 'Your guardian declined', body: 'Your profile stays hidden. Talk to them before you send another invitation.', href: '/athlete/account' },
+          ? {
+              title: 'Your guardian gave consent',
+              body: 'You can now submit your profile to be published.',
+              href: '/athlete',
+            }
+          : {
+              title: 'Your guardian declined',
+              body: 'Your profile stays hidden. Talk to them before you send another invitation.',
+              href: '/athlete/account',
+            },
         tx,
       );
     });
@@ -144,12 +181,22 @@ export class GuardiansService {
 
   async list(user: SessionUser): Promise<GuardianAthleteDto[]> {
     const links = await this.prisma.guardianRelationship.findMany({
-      where: { guardianId: user.id, status: 'GRANTED', athlete: { private: { dateOfBirth: { gt: await this.access.adultCutoff() } } } },
+      where: {
+        guardianId: user.id,
+        status: 'GRANTED',
+        athlete: { private: { dateOfBirth: { gt: await this.access.adultCutoff() } } },
+      },
       include: {
         athlete: {
           include: {
-            media: { where: { purpose: 'PROFILE_PHOTO', moderation: { not: 'REJECTED' } }, orderBy: { createdAt: 'desc' }, take: 1 },
-            _count: { select: { connections: { where: { status: 'PENDING', guardianDecision: 'PENDING' } } } },
+            media: {
+              where: { purpose: 'PROFILE_PHOTO', moderation: { not: 'REJECTED' } },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+            },
+            _count: {
+              select: { connections: { where: { status: 'PENDING', guardianDecision: 'PENDING' } } },
+            },
           },
         },
       },
@@ -187,10 +234,20 @@ export class GuardiansService {
     return link;
   }
 
-  async setPermissions(user: SessionUser, ref: string, body: z.infer<typeof guardianPermissionsSchema>): Promise<void> {
+  async setPermissions(
+    user: SessionUser,
+    ref: string,
+    body: z.infer<typeof guardianPermissionsSchema>,
+  ): Promise<void> {
     const link = await this.granted(user, ref);
     await this.prisma.guardianRelationship.update({ where: { id: link.id }, data: body });
-    await this.audit.log({ actorId: user.id, action: 'guardian.permissions', entityType: 'GuardianRelationship', entityId: link.id, metadata: body });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'guardian.permissions',
+      entityType: 'GuardianRelationship',
+      entityId: link.id,
+      metadata: body,
+    });
   }
 
   /** Withdrawing consent hides the profile at once and closes any open requests. */
@@ -198,20 +255,42 @@ export class GuardiansService {
     await this.prisma.$transaction(async (tx) => {
       const link = await this.granted(user, ref, tx);
       const now = new Date();
-      await tx.guardianRelationship.update({ where: { id: link.id }, data: { status: 'WITHDRAWN', withdrawnAt: now } });
-      await tx.athlete.updateMany({ where: { id: link.athleteId, status: { not: 'RESTRICTED' } }, data: { status: 'DEACTIVATED', featured: false } });
+      await tx.guardianRelationship.update({
+        where: { id: link.id },
+        data: { status: 'WITHDRAWN', withdrawnAt: now },
+      });
+      await tx.athlete.updateMany({
+        where: { id: link.athleteId, status: { not: 'RESTRICTED' } },
+        data: { status: 'DEACTIVATED', featured: false },
+      });
       await tx.verificationCase.updateMany({
-        where: { athleteId: link.athleteId, type: 'PROFILE_PUBLICATION', status: { in: ['PENDING', 'IN_REVIEW'] } },
+        where: {
+          athleteId: link.athleteId,
+          type: 'PROFILE_PUBLICATION',
+          status: { in: ['PENDING', 'IN_REVIEW'] },
+        },
         data: { status: 'EXPIRED', decidedAt: now, decisionNote: 'Guardian consent was withdrawn.' },
       });
       await tx.connectionRequest.updateMany({
         where: { athleteId: link.athleteId, status: 'PENDING' },
         data: { status: 'DECLINED', guardianDecision: 'DECLINED', respondedAt: now },
       });
-      await this.audit.log({ actorId: user.id, action: 'guardian.consent_withdrawn', entityType: 'GuardianRelationship', entityId: link.id }, tx);
+      await this.audit.log(
+        {
+          actorId: user.id,
+          action: 'guardian.consent_withdrawn',
+          entityType: 'GuardianRelationship',
+          entityId: link.id,
+        },
+        tx,
+      );
       await this.notifications.notify(
         link.athlete.userId,
-        { title: 'Your guardian withdrew consent', body: 'Your profile is now hidden from everyone.', href: '/athlete/account' },
+        {
+          title: 'Your guardian withdrew consent',
+          body: 'Your profile is now hidden from everyone.',
+          href: '/athlete/account',
+        },
         tx,
       );
     });

@@ -1,7 +1,4 @@
-import {
-  type VerificationStatus,
-  VERIFICATION_STATUS_LABELS,
-} from '@unboxtalent/shared';
+import { type VerificationStatus, VERIFICATION_STATUS_LABELS } from '@unboxtalent/shared';
 import { AlertTriangle, BadgeCheck, CheckCircle2, Clock, Info, type LucideIcon, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
@@ -17,10 +14,26 @@ const TONES: Record<Tone, { style: string; icon: LucideIcon | null }> = {
 };
 
 /** Always an icon and words, never colour alone. */
-export function Badge({ tone = 'plain', icon, children, className }: { tone?: Tone; icon?: LucideIcon; children: ReactNode; className?: string }) {
+export function Badge({
+  tone = 'plain',
+  icon,
+  children,
+  className,
+}: {
+  tone?: Tone;
+  icon?: LucideIcon;
+  children: ReactNode;
+  className?: string;
+}) {
   const Icon = icon ?? TONES[tone].icon;
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium', TONES[tone].style, className)}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium',
+        TONES[tone].style,
+        className,
+      )}
+    >
       {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
       {children}
     </span>
@@ -49,11 +62,17 @@ export function VerificationBadge({ status, what }: { status: VerificationStatus
 }
 /** For readers of a profile: a record is either verified or the athlete's own word. */
 export function RecordBadge({ status, what }: { status: VerificationStatus; what: string }) {
-  return status === 'VERIFIED' ? <VerificationBadge status={status} what={what} /> : <Badge>Self-reported</Badge>;
+  return status === 'VERIFIED' ? (
+    <VerificationBadge status={status} what={what} />
+  ) : (
+    <Badge>Self-reported</Badge>
+  );
 }
 
 export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn('rounded-card border border-line bg-white p-5 sm:p-6', className)} {...props} />;
+  return (
+    <section className={cn('rounded-card border border-line bg-white p-5 sm:p-6', className)} {...props} />
+  );
 }
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
@@ -63,7 +82,15 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
     </div>
   );
 }
-export function PageTitle({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function PageTitle({
+  title,
+  children,
+  action,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
@@ -76,10 +103,23 @@ export function PageTitle({ title, children, action }: { title: ReactNode; child
 }
 
 const ALERT_ICONS = { good: CheckCircle2, wait: AlertTriangle, bad: XCircle, info: Info, plain: Info };
-export function Alert({ tone = 'info', title, children, action }: { tone?: Tone; title?: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function Alert({
+  tone = 'info',
+  title,
+  children,
+  action,
+}: {
+  tone?: Tone;
+  title?: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
   const Icon = ALERT_ICONS[tone];
   return (
-    <div role={tone === 'bad' ? 'alert' : undefined} className={cn('flex gap-3 rounded-card p-4', TONES[tone].style)}>
+    <div
+      role={tone === 'bad' ? 'alert' : undefined}
+      className={cn('flex gap-3 rounded-card p-4', TONES[tone].style)}
+    >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 text-ink">
         {title && <p className="font-semibold">{title}</p>}
@@ -90,7 +130,15 @@ export function Alert({ tone = 'info', title, children, action }: { tone?: Tone;
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="rounded-card border border-dashed border-field/60 px-5 py-10 text-center">
       <p className="text-lg font-semibold">{title}</p>
@@ -100,9 +148,24 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
-export function Stat({ label, value, hint, href }: { label: string; value: ReactNode; hint?: ReactNode; href?: string }) {
+export function Stat({
+  label,
+  value,
+  hint,
+  href,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  href?: string;
+}) {
   return (
-    <div className={cn('relative rounded-card border border-line bg-white p-4', href && 'hover:border-pitch-700')}>
+    <div
+      className={cn(
+        'relative rounded-card border border-line bg-white p-4',
+        href && 'hover:border-pitch-700',
+      )}
+    >
       <dt className="text-sm text-muted">
         {href ? (
           <Link href={href} className="after:absolute after:inset-0 after:rounded-card">
@@ -136,7 +199,12 @@ export function Facts({ items }: { items: { label: string; value: ReactNode }[] 
 /** Scrolls inside its own box on small screens, so the page itself never moves sideways. */
 export function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-white" tabIndex={0} role="region" aria-label={caption}>
+    <div
+      className="overflow-x-auto rounded-card border border-line bg-white"
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+    >
       <table className="w-full text-left text-[0.95rem] [&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-wash text-sm text-muted">

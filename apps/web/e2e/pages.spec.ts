@@ -2,15 +2,46 @@ import { expect, test } from '@playwright/test';
 import { expectHealthy, query, signIn } from './helpers';
 
 const SIZES = { phone: { width: 360, height: 760 }, desktop: { width: 1280, height: 800 } };
-const id = async (name: string) => (await query<{ publicId: string }>('SELECT "publicId" FROM athletes WHERE "displayName" = $1', [name]))[0]!.publicId;
+const id = async (name: string) =>
+  (await query<{ publicId: string }>('SELECT "publicId" FROM athletes WHERE "displayName" = $1', [name]))[0]!
+    .publicId;
 
 const VISITS: Record<string, { email?: string; paths: () => string[] | Promise<string[]> }> = {
   visitor: {
-    paths: async () => ['/', '/football', '/basketball', '/discover', `/athletes/${await id('Tobi Sample-Ade')}`, '/how-it-works', '/about', '/help', '/safeguarding', '/privacy', '/terms', '/report', '/sign-in', '/sign-up', '/forgot-password'],
+    paths: async () => [
+      '/',
+      '/football',
+      '/basketball',
+      '/discover',
+      `/athletes/${await id('Tobi Sample-Ade')}`,
+      '/how-it-works',
+      '/about',
+      '/help',
+      '/safeguarding',
+      '/privacy',
+      '/terms',
+      '/report',
+      '/sign-in',
+      '/sign-up',
+      '/forgot-password',
+    ],
   },
   player: {
     email: 'player@example.com',
-    paths: () => ['', '/profile', '/career', '/statistics', '/media', '/verification', '/requests', '/account', '/preview'].map((path) => `/athlete${path}`).concat('/account', '/notifications'),
+    paths: () =>
+      [
+        '',
+        '/profile',
+        '/career',
+        '/statistics',
+        '/media',
+        '/verification',
+        '/requests',
+        '/account',
+        '/preview',
+      ]
+        .map((path) => `/athlete${path}`)
+        .concat('/account', '/notifications'),
   },
   guardian: {
     email: 'guardian@example.com',
@@ -23,13 +54,38 @@ const VISITS: Record<string, { email?: string; paths: () => string[] | Promise<s
     email: 'scout@example.com',
     paths: async () => {
       const [first, second] = await Promise.all([id('Tobi Sample-Ade'), id('Musa Sample-Bello')]);
-      return ['', '/discover', '/shortlists', '/compare', `/compare?sport=football&ids=${first},${second}`, '/requests', '/notes', '/organisation'].map((path) => `/scout${path}`).concat(`/athletes/${first}`);
+      return [
+        '',
+        '/discover',
+        '/shortlists',
+        '/compare',
+        `/compare?sport=football&ids=${first},${second}`,
+        '/requests',
+        '/notes',
+        '/organisation',
+      ]
+        .map((path) => `/scout${path}`)
+        .concat(`/athletes/${first}`);
     },
   },
   admin: {
     email: 'admin@example.com',
     paths: async () =>
-      ['', '/users', '/athletes', `/athletes/${await id('Musa Sample-Bello')}`, '/verifications', '/media', '/reports', '/organisations', '/analytics', '/reference', '/reference?kind=metrics', '/audit-logs', '/settings'].map((path) => `/admin${path}`),
+      [
+        '',
+        '/users',
+        '/athletes',
+        `/athletes/${await id('Musa Sample-Bello')}`,
+        '/verifications',
+        '/media',
+        '/reports',
+        '/organisations',
+        '/analytics',
+        '/reference',
+        '/reference?kind=metrics',
+        '/audit-logs',
+        '/settings',
+      ].map((path) => `/admin${path}`),
   },
 };
 
@@ -39,7 +95,10 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       test.setTimeout(120_000);
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(`${page.url()}: ${error.message}`));
-      page.on('console', (message) => message.type() === 'error' && problems.push(`${page.url()}: ${message.text()}`));
+      page.on(
+        'console',
+        (message) => message.type() === 'error' && problems.push(`${page.url()}: ${message.text()}`),
+      );
       await page.setViewportSize(viewport);
       if (email) await signIn(page, email);
       for (const path of await paths()) {

@@ -1,6 +1,11 @@
 'use client';
 
-import { CONNECTION_PURPOSE_LABELS, type EvaluationNoteDto, type ShortlistSummaryDto, type SportId } from '@unboxtalent/shared';
+import {
+  CONNECTION_PURPOSE_LABELS,
+  type EvaluationNoteDto,
+  type ShortlistSummaryDto,
+  type SportId,
+} from '@unboxtalent/shared';
 import { BookmarkPlus, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -14,7 +19,15 @@ import { toOptions } from '@/lib/format';
 
 const NEW = 'new';
 
-export function SaveToShortlist({ publicId, name, size = 'sm' }: { publicId: string; name: string; size?: 'sm' | 'md' }) {
+export function SaveToShortlist({
+  publicId,
+  name,
+  size = 'sm',
+}: {
+  publicId: string;
+  name: string;
+  size?: 'sm' | 'md';
+}) {
   return (
     <Dialog
       trigger={
@@ -55,7 +68,11 @@ function ShortlistPicker({ publicId, onDone }: { publicId: string; onDone: () =>
       body={(values) => (creating ? { name: values.name } : { athleteId: publicId, note: values.note })}
       onDone={async (created, values) => {
         try {
-          if (creating) await send('POST', `/shortlists/${created.id}/athletes`, { athleteId: publicId, note: values.note });
+          if (creating)
+            await send('POST', `/shortlists/${created.id}/athletes`, {
+              athleteId: publicId,
+              note: values.note,
+            });
           toast.success('Saved to your shortlist');
         } catch (error) {
           if (!(error instanceof RequestError)) throw error;
@@ -65,9 +82,26 @@ function ShortlistPicker({ publicId, onDone }: { publicId: string; onDone: () =>
       }}
     >
       {lists.length > 0 && (
-        <SelectField name="list" label="Shortlist" options={[...lists.map(({ id, name }) => ({ value: id, label: name })), { value: NEW, label: 'New shortlist' }]} value={chosen} onChange={(event) => setChosen(event.target.value)} placeholder={null} />
+        <SelectField
+          name="list"
+          label="Shortlist"
+          options={[
+            ...lists.map(({ id, name }) => ({ value: id, label: name })),
+            { value: NEW, label: 'New shortlist' },
+          ]}
+          value={chosen}
+          onChange={(event) => setChosen(event.target.value)}
+          placeholder={null}
+        />
       )}
-      {creating && <TextField name="name" label="Name of the new shortlist" hint="For example, Left backs for pre-season" maxLength={80} />}
+      {creating && (
+        <TextField
+          name="name"
+          label="Name of the new shortlist"
+          hint="For example, Left backs for pre-season"
+          maxLength={80}
+        />
+      )}
       <TextArea name="note" label="Why this player?" optional rows={2} maxLength={500} />
       <Submit>Save player</Submit>
     </ApiForm>
@@ -79,7 +113,12 @@ export function NewShortlist() {
   return (
     <Dialog trigger={<Button>New shortlist</Button>} title="New shortlist">
       {() => (
-        <ApiForm<{ id: string }> path="/shortlists" success="Shortlist created" refresh={false} onDone={({ id }) => router.push(`/scout/shortlists/${id}`)}>
+        <ApiForm<{ id: string }>
+          path="/shortlists"
+          success="Shortlist created"
+          refresh={false}
+          onDone={({ id }) => router.push(`/scout/shortlists/${id}`)}
+        >
           <TextField name="name" label="Name" maxLength={80} />
           <Submit>Create shortlist</Submit>
         </ApiForm>
@@ -91,13 +130,32 @@ export function NewShortlist() {
 export function DeleteShortlist({ id }: { id: string }) {
   const router = useRouter();
   return (
-    <ActionButton method="DELETE" variant="secondary" path={`/shortlists/${id}`} success="Shortlist deleted" onDone={() => router.push('/scout/shortlists')} confirm={{ title: 'Delete this shortlist?', text: 'The players are not told. This cannot be undone.', action: 'Delete' }}>
+    <ActionButton
+      method="DELETE"
+      variant="secondary"
+      path={`/shortlists/${id}`}
+      success="Shortlist deleted"
+      onDone={() => router.push('/scout/shortlists')}
+      confirm={{
+        title: 'Delete this shortlist?',
+        text: 'The players are not told. This cannot be undone.',
+        action: 'Delete',
+      }}
+    >
       Delete shortlist
     </ActionButton>
   );
 }
 
-export function RequestContact({ publicId, name, guardian }: { publicId: string; name: string; guardian: boolean }) {
+export function RequestContact({
+  publicId,
+  name,
+  guardian,
+}: {
+  publicId: string;
+  name: string;
+  guardian: boolean;
+}) {
   return (
     <Dialog
       trigger={
@@ -106,13 +164,30 @@ export function RequestContact({ publicId, name, guardian }: { publicId: string;
         </Button>
       }
       title={`Contact ${name}`}
-      description={guardian ? 'This player is under age, so your request goes to their parent or guardian.' : 'The player decides whether to answer. You see an email address only if they choose to share it.'}
+      description={
+        guardian
+          ? 'This player is under age, so your request goes to their parent or guardian.'
+          : 'The player decides whether to answer. You see an email address only if they choose to share it.'
+      }
     >
       {(close) => (
-        <ApiForm path="/connections" success="Request sent" onDone={close} body={(values) => ({ athleteId: publicId, purpose: values.purpose, message: values.message })}>
+        <ApiForm
+          path="/connections"
+          success="Request sent"
+          onDone={close}
+          body={(values) => ({ athleteId: publicId, purpose: values.purpose, message: values.message })}
+        >
           <SelectField name="purpose" label="Purpose" options={toOptions(CONNECTION_PURPOSE_LABELS)} />
-          <TextArea name="message" label="Message" rows={5} hint="Say who you are, what you saw and what would happen next. Leave out phone numbers, emails and links." maxLength={1000} />
-          <p className="text-sm text-muted">Never ask for money, travel documents or private photos. We suspend scouts who do.</p>
+          <TextArea
+            name="message"
+            label="Message"
+            rows={5}
+            hint="Say who you are, what you saw and what would happen next. Leave out phone numbers, emails and links."
+            maxLength={1000}
+          />
+          <p className="text-sm text-muted">
+            Never ask for money, travel documents or private photos. We suspend scouts who do.
+          </p>
           <Submit>Send request</Submit>
         </ApiForm>
       )}
@@ -120,7 +195,15 @@ export function RequestContact({ publicId, name, guardian }: { publicId: string;
   );
 }
 
-export function NoteForm({ publicId, note, onDone }: { publicId?: string; note?: EvaluationNoteDto; onDone?: () => void }) {
+export function NoteForm({
+  publicId,
+  note,
+  onDone,
+}: {
+  publicId?: string;
+  note?: EvaluationNoteDto;
+  onDone?: () => void;
+}) {
   const [version, setVersion] = useState(0);
   return (
     <ApiForm
@@ -134,8 +217,19 @@ export function NoteForm({ publicId, note, onDone }: { publicId?: string; note?:
         onDone?.();
       }}
     >
-      <TextArea name="body" label="Evaluation note" rows={4} hint="The player never sees this. They can ask for a copy of information about them, so keep it fair." defaultValue={note?.body} maxLength={4000} />
-      <Checkbox name="sharedWithOrganisation" label="Share with verified colleagues in my organisation" defaultChecked={note?.sharedWithOrganisation} />
+      <TextArea
+        name="body"
+        label="Evaluation note"
+        rows={4}
+        hint="The player never sees this. They can ask for a copy of information about them, so keep it fair."
+        defaultValue={note?.body}
+        maxLength={4000}
+      />
+      <Checkbox
+        name="sharedWithOrganisation"
+        label="Share with verified colleagues in my organisation"
+        defaultChecked={note?.sharedWithOrganisation}
+      />
       <Submit size="sm">Save note</Submit>
     </ApiForm>
   );
@@ -144,10 +238,24 @@ export function NoteForm({ publicId, note, onDone }: { publicId?: string; note?:
 export function EditNote({ note }: { note: EvaluationNoteDto }) {
   return (
     <div className="mt-3 flex gap-2">
-      <Dialog trigger={<Button variant="secondary" size="sm">Edit</Button>} title="Edit note">
+      <Dialog
+        trigger={
+          <Button variant="secondary" size="sm">
+            Edit
+          </Button>
+        }
+        title="Edit note"
+      >
         {(close) => <NoteForm note={note} onDone={close} />}
       </Dialog>
-      <ActionButton method="DELETE" variant="ghost" size="sm" path={`/evaluation-notes/${note.id}`} success="Note deleted" confirm={{ title: 'Delete this note?', text: 'This cannot be undone.', action: 'Delete' }}>
+      <ActionButton
+        method="DELETE"
+        variant="ghost"
+        size="sm"
+        path={`/evaluation-notes/${note.id}`}
+        success="Note deleted"
+        confirm={{ title: 'Delete this note?', text: 'This cannot be undone.', action: 'Delete' }}
+      >
         Delete
       </ActionButton>
     </div>
@@ -158,7 +266,12 @@ export function SaveComparison({ sport, ids }: { sport: SportId; ids: string[] }
   return (
     <Dialog trigger={<Button variant="secondary">Save comparison</Button>} title="Save this comparison">
       {(close) => (
-        <ApiForm path="/comparisons" success="Comparison saved" onDone={close} body={(values) => ({ name: values.name, sport, athleteIds: ids })}>
+        <ApiForm
+          path="/comparisons"
+          success="Comparison saved"
+          onDone={close}
+          body={(values) => ({ name: values.name, sport, athleteIds: ids })}
+        >
           <TextField name="name" label="Name" maxLength={80} />
           <Submit>Save</Submit>
         </ApiForm>

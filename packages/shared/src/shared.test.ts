@@ -31,10 +31,14 @@ describe('age rules', () => {
 });
 
 describe('contact detail detection', () => {
-  it.each(['Call 0803 123 4567', '+234 (803) 123-4567', 'ada@example.com', 'ada (at) example.com', 'see www.x.ng', 'dm @ada_plays'])(
-    'flags %s',
-    (value) => expect(containsContactDetails(value)).toBe(true),
-  );
+  it.each([
+    'Call 0803 123 4567',
+    '+234 (803) 123-4567',
+    'ada@example.com',
+    'ada (at) example.com',
+    'see www.x.ng',
+    'dm @ada_plays',
+  ])('flags %s', (value) => expect(containsContactDetails(value)).toBe(true));
   it.each(['Scored 12 goals in 2024/2025', 'Winger, 178 cm, 2023-2024 season', 'Under-17 captain @ Lagos'])(
     'allows %s',
     (value) => expect(containsContactDetails(value)).toBe(false),
@@ -48,10 +52,12 @@ describe('video links', () => {
     ['https://m.youtube.com/shorts/dQw4w9WgXcQ', 'YOUTUBE', 'dQw4w9WgXcQ'],
     ['https://vimeo.com/123456789', 'VIMEO', '123456789'],
   ])('accepts %s', (url, provider, id) => expect(parseVideoUrl(url)).toEqual({ provider, id }));
-  it.each(['javascript:alert(1)', 'https://evil.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/embed/dQw4w9WgXcQ', 'https://youtube.com/watch?v="><script>'])(
-    'refuses %s',
-    (url) => expect(parseVideoUrl(url)).toBeNull(),
-  );
+  it.each([
+    'javascript:alert(1)',
+    'https://evil.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.evil.com/embed/dQw4w9WgXcQ',
+    'https://youtube.com/watch?v="><script>',
+  ])('refuses %s', (url) => expect(parseVideoUrl(url)).toBeNull());
   it('embeds YouTube without tracking cookies', () =>
     expect(videoEmbedUrl({ provider: 'YOUTUBE', id: 'dQw4w9WgXcQ' })).toContain('youtube-nocookie.com'));
 });
@@ -64,9 +70,25 @@ describe('schemas', () => {
     expect(registerSchema.safeParse({ ...base, role: 'ATHLETE' }).success).toBe(true);
   });
   it('keeps football and basketball fields apart', () => {
-    expect(footballProfileSchema.safeParse({ primaryPositionId: a, preferredFoot: 'LEFT', heightCm: 180, wingspanCm: 190 }).success).toBe(false);
-    expect(basketballProfileSchema.safeParse({ primaryPositionId: a, heightCm: 180, preferredFoot: 'LEFT' }).success).toBe(false);
+    expect(
+      footballProfileSchema.safeParse({
+        primaryPositionId: a,
+        preferredFoot: 'LEFT',
+        heightCm: 180,
+        wingspanCm: 190,
+      }).success,
+    ).toBe(false);
+    expect(
+      basketballProfileSchema.safeParse({ primaryPositionId: a, heightCm: 180, preferredFoot: 'LEFT' })
+        .success,
+    ).toBe(false);
   });
   it('refuses the same position twice', () =>
-    expect(footballProfileSchema.safeParse({ primaryPositionId: a, secondaryPositionIds: [a], preferredFoot: 'LEFT' }).success).toBe(false));
+    expect(
+      footballProfileSchema.safeParse({
+        primaryPositionId: a,
+        secondaryPositionIds: [a],
+        preferredFoot: 'LEFT',
+      }).success,
+    ).toBe(false));
 });

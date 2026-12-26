@@ -7,12 +7,21 @@ import { api, getReference } from '@/lib/api-server';
 import { cn } from '@/lib/format';
 
 const COPY: Record<SportId, { title: string; text: string }> = {
-  football: { title: 'Football players, position by position', text: 'Goalkeepers to strikers, with preferred foot, teams, season records and highlight videos.' },
-  basketball: { title: 'Basketball players, from the point to the paint', text: 'Guards, forwards and centres, with height, wingspan, shooting figures and highlight videos.' },
+  football: {
+    title: 'Football players, position by position',
+    text: 'Goalkeepers to strikers, with preferred foot, teams, season records and highlight videos.',
+  },
+  basketball: {
+    title: 'Basketball players, from the point to the paint',
+    text: 'Guards, forwards and centres, with height, wingspan, shooting figures and highlight videos.',
+  },
 };
 
 export async function SportPage({ sport }: { sport: SportId }) {
-  const [reference, latest] = await Promise.all([getReference(), api<Paged<AthleteCardDto>>(`/athletes?sport=${sport}&pageSize=6`)]);
+  const [reference, latest] = await Promise.all([
+    getReference(),
+    api<Paged<AthleteCardDto>>(`/athletes?sport=${sport}&pageSize=6`),
+  ]);
   const { positions } = reference.sports.find((entry) => entry.id === sport)!;
   return (
     <>
@@ -30,7 +39,11 @@ export async function SportPage({ sport }: { sport: SportId }) {
               </ButtonLink>
             </div>
           </div>
-          <PositionPicker sport={sport} positions={positions} className="mx-auto aspect-[10/12] w-full max-w-[25rem]" />
+          <PositionPicker
+            sport={sport}
+            positions={positions}
+            className="mx-auto aspect-[10/12] w-full max-w-[25rem]"
+          />
         </div>
       </section>
       <section className="wrap py-14">
@@ -44,7 +57,10 @@ export async function SportPage({ sport }: { sport: SportId }) {
             ))}
           </CardGrid>
         ) : (
-          <Empty title={`No public ${SPORT_LABELS[sport].toLowerCase()} profiles yet`} action={<ButtonLink href={`/sign-up?sport=${sport}`}>Be the first</ButtonLink>}>
+          <Empty
+            title={`No public ${SPORT_LABELS[sport].toLowerCase()} profiles yet`}
+            action={<ButtonLink href={`/sign-up?sport=${sport}`}>Be the first</ButtonLink>}
+          >
             Many athletes keep their profile open to verified scouts only.
           </Empty>
         )}

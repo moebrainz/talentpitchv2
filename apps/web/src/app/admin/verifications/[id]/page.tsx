@@ -1,4 +1,9 @@
-import { type AdminVerificationDetailDto, DECISION_REASON_LABELS, VERIFICATION_STATUS_LABELS, VERIFICATION_TYPE_LABELS } from '@unboxtalent/shared';
+import {
+  type AdminVerificationDetailDto,
+  DECISION_REASON_LABELS,
+  VERIFICATION_STATUS_LABELS,
+  VERIFICATION_TYPE_LABELS,
+} from '@unboxtalent/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Alert, Card, CardTitle, Facts, PageTitle, VerificationBadge } from '@/components/ui/basics';
@@ -12,7 +17,9 @@ const link = 'font-semibold text-pitch-700 underline underline-offset-4 wrap-any
 
 export default async function Verification({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin('VERIFICATION');
-  const item = await load<AdminVerificationDetailDto>(`/admin/verifications/${encodeURIComponent((await params).id)}`);
+  const item = await load<AdminVerificationDetailDto>(
+    `/admin/verifications/${encodeURIComponent((await params).id)}`,
+  );
   return (
     <>
       <p className="mb-4 text-sm">
@@ -20,7 +27,10 @@ export default async function Verification({ params }: { params: Promise<{ id: s
           All requests
         </Link>
       </p>
-      <PageTitle title={VERIFICATION_TYPE_LABELS[item.type]} action={<VerificationBadge status={item.status} />}>
+      <PageTitle
+        title={VERIFICATION_TYPE_LABELS[item.type]}
+        action={<VerificationBadge status={item.status} />}
+      >
         {item.subject}. Sent by {item.submittedBy}, {formatDateTime(item.submittedAt)}
       </PageTitle>
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
@@ -54,7 +64,9 @@ export default async function Verification({ params }: { params: Promise<{ id: s
                     <a href={file.url} target="_blank" rel="noreferrer" className={link}>
                       {file.name}
                     </a>{' '}
-                    <span className="text-sm text-muted">{file.mime === 'application/pdf' ? 'PDF' : 'Image'}</span>
+                    <span className="text-sm text-muted">
+                      {file.mime === 'application/pdf' ? 'PDF' : 'Image'}
+                    </span>
                   </li>
                 ))}
                 {item.evidenceUrl && (
@@ -62,14 +74,21 @@ export default async function Verification({ params }: { params: Promise<{ id: s
                     <a href={item.evidenceUrl} target="_blank" rel="noreferrer nofollow" className={link}>
                       {item.evidenceUrl}
                     </a>{' '}
-                    <span className="text-sm text-muted">Outside website. Check the address before you open it.</span>
+                    <span className="text-sm text-muted">
+                      Outside website. Check the address before you open it.
+                    </span>
                   </li>
                 )}
               </ul>
             ) : (
-              <p className="text-muted">No documents. Profile publication is a check of the profile itself.</p>
+              <p className="text-muted">
+                No documents. Profile publication is a check of the profile itself.
+              </p>
             )}
-            <p className="mt-4 text-sm text-muted">File links stop working after a few minutes. Files are not scanned for viruses, so open them in the browser and do not save copies.</p>
+            <p className="mt-4 text-sm text-muted">
+              File links stop working within two hours. Files are not scanned for viruses, so open them in the
+              browser and do not save copies.
+            </p>
           </Card>
           <Card>
             <CardTitle>History</CardTitle>
@@ -77,9 +96,18 @@ export default async function Verification({ params }: { params: Promise<{ id: s
               {item.events.map((event, index) => (
                 <li key={index}>
                   <p>
-                    <strong>{VERIFICATION_STATUS_LABELS[event.to]}</strong> <span className="text-muted">by {event.actor}, {formatDateTime(event.at)}</span>
+                    <strong>{VERIFICATION_STATUS_LABELS[event.to]}</strong>{' '}
+                    <span className="text-muted">
+                      by {event.actor}, {formatDateTime(event.at)}
+                    </span>
                   </p>
-                  {(event.reasonCode || event.note) && <p className="text-sm">{[event.reasonCode && DECISION_REASON_LABELS[event.reasonCode], event.note].filter(Boolean).join('. ')}</p>}
+                  {(event.reasonCode || event.note) && (
+                    <p className="text-sm">
+                      {[event.reasonCode && DECISION_REASON_LABELS[event.reasonCode], event.note]
+                        .filter(Boolean)
+                        .join('. ')}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
@@ -93,7 +121,14 @@ export default async function Verification({ params }: { params: Promise<{ id: s
         </div>
         <Card>
           <CardTitle>Your decision</CardTitle>
-          {item.decisions.length ? <DecisionForm key={item.status} id={item.id} decisions={item.decisions} /> : <Alert title="Nothing to decide">This request is closed, or you sent it yourself. Another reviewer has to handle your own requests.</Alert>}
+          {item.decisions.length ? (
+            <DecisionForm key={item.status} id={item.id} decisions={item.decisions} />
+          ) : (
+            <Alert title="Nothing to decide">
+              This request is closed, or you sent it yourself. Another reviewer has to handle your own
+              requests.
+            </Alert>
+          )}
         </Card>
       </div>
     </>

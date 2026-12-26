@@ -7,7 +7,11 @@ interface Records {
   achievements?: { id: string; title: string }[];
 }
 
-export function toCaseDto(row: VerificationCase, records: Records = {}, subject?: string): VerificationCaseDto {
+export function toCaseDto(
+  row: VerificationCase,
+  records: Records = {},
+  subject?: string,
+): VerificationCaseDto {
   const career = records.career?.find((entry) => entry.id === row.teamHistoryId);
   const statistics = records.statistics?.find((entry) => entry.id === row.statisticsId);
   const achievement = records.achievements?.find((entry) => entry.id === row.achievementId);

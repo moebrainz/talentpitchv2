@@ -56,8 +56,13 @@ export function CompareToggle({ sport, publicId, name }: { sport: SportId; publi
       aria-pressed={chosen}
       aria-label={`Compare ${name}`}
       onClick={() => {
-        if (chosen) write(sport, ids.filter((id) => id !== publicId));
-        else if (ids.length >= MAX_COMPARE) toast.error(`You can compare up to ${MAX_COMPARE} players. Remove one first.`);
+        if (chosen)
+          write(
+            sport,
+            ids.filter((id) => id !== publicId),
+          );
+        else if (ids.length >= MAX_COMPARE)
+          toast.error(`You can compare up to ${MAX_COMPARE} players. Remove one first.`);
         else write(sport, [...ids, publicId]);
       }}
     >
@@ -70,9 +75,14 @@ export function CompareBar({ sport }: { sport: SportId }) {
   const ids = useCompare(sport);
   if (!ids.length) return null;
   return (
-    <div role="region" aria-label="Players to compare" className="sticky bottom-3 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card bg-pitch-950 px-4 py-3 text-white shadow-raised on-dark">
+    <div
+      role="region"
+      aria-label="Players to compare"
+      className="sticky bottom-3 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card bg-pitch-950 px-4 py-3 text-white shadow-raised on-dark"
+    >
       <p>
-        <strong>{plural(ids.length, 'player')}</strong> chosen{ids.length < 2 && '. Choose one more to compare.'}
+        <strong>{plural(ids.length, 'player')}</strong> chosen
+        {ids.length < 2 && '. Choose one more to compare.'}
       </p>
       <div className="flex gap-2">
         <Button variant="outlineOnDark" size="sm" onClick={() => write(sport, [])}>
@@ -91,5 +101,9 @@ export function CompareBar({ sport }: { sport: SportId }) {
 /** Opens whatever is picked when the compare page is visited without a list in its address. */
 export function PickedLink({ sport }: { sport: SportId }) {
   const ids = useCompare(sport);
-  return ids.length > 1 ? <ButtonLink href={compareHref(sport, ids)}>Compare your {plural(ids.length, 'chosen player')}</ButtonLink> : <ButtonLink href={`/scout/discover?sport=${sport}`}>Find players</ButtonLink>;
+  return ids.length > 1 ? (
+    <ButtonLink href={compareHref(sport, ids)}>Compare your {plural(ids.length, 'chosen player')}</ButtonLink>
+  ) : (
+    <ButtonLink href={`/scout/discover?sport=${sport}`}>Find players</ButtonLink>
+  );
 }

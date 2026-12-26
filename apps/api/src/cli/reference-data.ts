@@ -2,29 +2,122 @@ import type { CompetitionLevel, SportId } from '@unboxtalent/shared';
 
 /** ISO 3166-1 codes for the African Union's member states. */
 export const COUNTRIES: Record<string, string> = {
-  DZ: 'Algeria', AO: 'Angola', BJ: 'Benin', BW: 'Botswana', BF: 'Burkina Faso', BI: 'Burundi', CV: 'Cabo Verde',
-  CM: 'Cameroon', CF: 'Central African Republic', TD: 'Chad', KM: 'Comoros', CG: 'Congo', CD: 'Congo (DRC)',
-  CI: 'Côte d’Ivoire', DJ: 'Djibouti', EG: 'Egypt', GQ: 'Equatorial Guinea', ER: 'Eritrea', SZ: 'Eswatini',
-  ET: 'Ethiopia', GA: 'Gabon', GM: 'Gambia', GH: 'Ghana', GN: 'Guinea', GW: 'Guinea-Bissau', KE: 'Kenya',
-  LS: 'Lesotho', LR: 'Liberia', LY: 'Libya', MG: 'Madagascar', MW: 'Malawi', ML: 'Mali', MR: 'Mauritania',
-  MU: 'Mauritius', MA: 'Morocco', MZ: 'Mozambique', NA: 'Namibia', NE: 'Niger', NG: 'Nigeria', RW: 'Rwanda',
-  EH: 'Western Sahara', ST: 'São Tomé and Príncipe', SN: 'Senegal', SC: 'Seychelles', SL: 'Sierra Leone', SO: 'Somalia',
-  ZA: 'South Africa', SS: 'South Sudan', SD: 'Sudan', TZ: 'Tanzania', TG: 'Togo', TN: 'Tunisia', UG: 'Uganda',
-  ZM: 'Zambia', ZW: 'Zimbabwe',
+  DZ: 'Algeria',
+  AO: 'Angola',
+  BJ: 'Benin',
+  BW: 'Botswana',
+  BF: 'Burkina Faso',
+  BI: 'Burundi',
+  CV: 'Cabo Verde',
+  CM: 'Cameroon',
+  CF: 'Central African Republic',
+  TD: 'Chad',
+  KM: 'Comoros',
+  CG: 'Congo',
+  CD: 'Congo (DRC)',
+  CI: 'Côte d’Ivoire',
+  DJ: 'Djibouti',
+  EG: 'Egypt',
+  GQ: 'Equatorial Guinea',
+  ER: 'Eritrea',
+  SZ: 'Eswatini',
+  ET: 'Ethiopia',
+  GA: 'Gabon',
+  GM: 'Gambia',
+  GH: 'Ghana',
+  GN: 'Guinea',
+  GW: 'Guinea-Bissau',
+  KE: 'Kenya',
+  LS: 'Lesotho',
+  LR: 'Liberia',
+  LY: 'Libya',
+  MG: 'Madagascar',
+  MW: 'Malawi',
+  ML: 'Mali',
+  MR: 'Mauritania',
+  MU: 'Mauritius',
+  MA: 'Morocco',
+  MZ: 'Mozambique',
+  NA: 'Namibia',
+  NE: 'Niger',
+  NG: 'Nigeria',
+  RW: 'Rwanda',
+  EH: 'Western Sahara',
+  ST: 'São Tomé and Príncipe',
+  SN: 'Senegal',
+  SC: 'Seychelles',
+  SL: 'Sierra Leone',
+  SO: 'Somalia',
+  ZA: 'South Africa',
+  SS: 'South Sudan',
+  SD: 'Sudan',
+  TZ: 'Tanzania',
+  TG: 'Togo',
+  TN: 'Tunisia',
+  UG: 'Uganda',
+  ZM: 'Zambia',
+  ZW: 'Zimbabwe',
 };
 
 export const NIGERIAN_STATES = [
-  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi',
-  'Edo', 'Ekiti', 'Enugu', 'Federal Capital Territory', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi',
-  'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba',
-  'Yobe', 'Zamfara',
+  'Abia',
+  'Adamawa',
+  'Akwa Ibom',
+  'Anambra',
+  'Bauchi',
+  'Bayelsa',
+  'Benue',
+  'Borno',
+  'Cross River',
+  'Delta',
+  'Ebonyi',
+  'Edo',
+  'Ekiti',
+  'Enugu',
+  'Federal Capital Territory',
+  'Gombe',
+  'Imo',
+  'Jigawa',
+  'Kaduna',
+  'Kano',
+  'Katsina',
+  'Kebbi',
+  'Kogi',
+  'Kwara',
+  'Lagos',
+  'Nasarawa',
+  'Niger',
+  'Ogun',
+  'Ondo',
+  'Osun',
+  'Oyo',
+  'Plateau',
+  'Rivers',
+  'Sokoto',
+  'Taraba',
+  'Yobe',
+  'Zamfara',
 ];
 
 type Position = [code: string, name: string, group: string, mapX: number, mapY: number];
-type Metric = [key: string, name: string, shortLabel: string, valueType: 'INTEGER' | 'DECIMAL' | 'PERCENT', maxValue: number];
+type Metric = [
+  key: string,
+  name: string,
+  shortLabel: string,
+  valueType: 'INTEGER' | 'DECIMAL' | 'PERCENT',
+  maxValue: number,
+];
 
 /** Marker positions are percentages of the playing area. Football attacks up the page; the hoop is at the top. */
-export const SPORT_DATA: Record<SportId, { name: string; positions: Position[]; metrics: Metric[]; competitions: [string, CompetitionLevel, string | null][] }> = {
+export const SPORT_DATA: Record<
+  SportId,
+  {
+    name: string;
+    positions: Position[];
+    metrics: Metric[];
+    competitions: [string, CompetitionLevel, string | null][];
+  }
+> = {
   football: {
     name: 'Football',
     positions: [
@@ -102,7 +195,15 @@ export const SPORT_DATA: Record<SportId, { name: string; positions: Position[]; 
 /** Seasons that run across two years, plus calendar years for competitions that use them. */
 export function seasonsUntil(year: number): { name: string; startDate: Date; endDate: Date }[] {
   return Array.from({ length: 8 }, (_, index) => year - index).flatMap((start) => [
-    { name: `${start}/${String(start + 1).slice(2)}`, startDate: new Date(Date.UTC(start, 7, 1)), endDate: new Date(Date.UTC(start + 1, 6, 31)) },
-    { name: String(start), startDate: new Date(Date.UTC(start, 0, 1)), endDate: new Date(Date.UTC(start, 11, 31)) },
+    {
+      name: `${start}/${String(start + 1).slice(2)}`,
+      startDate: new Date(Date.UTC(start, 7, 1)),
+      endDate: new Date(Date.UTC(start + 1, 6, 31)),
+    },
+    {
+      name: String(start),
+      startDate: new Date(Date.UTC(start, 0, 1)),
+      endDate: new Date(Date.UTC(start, 11, 31)),
+    },
   ]);
 }

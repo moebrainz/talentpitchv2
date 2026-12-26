@@ -1,4 +1,16 @@
-import { Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, photoSchema, videoSchema } from '@unboxtalent/shared';
@@ -14,9 +26,11 @@ import { StorageService } from '../platform/storage.service.js';
 import { MediaService } from './media.service.js';
 
 const OK = { ok: true } as const;
-const upload = (fileSize: number) => FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize, files: 1, fields: 10 } });
+const upload = (fileSize: number) =>
+  FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize, files: 1, fields: 10 } });
 const required = (file: Express.Multer.File | undefined): Express.Multer.File => {
-  if (!file) throw new AppError(400, 'BAD_FILE', 'Choose a file to upload.', { file: 'Choose a file to upload.' });
+  if (!file)
+    throw new AppError(400, 'BAD_FILE', 'Choose a file to upload.', { file: 'Choose a file to upload.' });
   return file;
 };
 
@@ -30,7 +44,11 @@ export class MediaController {
 
   @Post('athletes/:ref/videos')
   @Limit(30, 60)
-  async video(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(videoSchema) body: z.infer<typeof videoSchema>) {
+  async video(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(videoSchema) body: z.infer<typeof videoSchema>,
+  ) {
     await this.media.addVideo(user, ref, body);
     return OK;
   }
@@ -68,7 +86,12 @@ export class MediaController {
   @Get('files/*path')
   @Public()
   @ApiExcludeEndpoint()
-  async file(@Req() request: Request, @Query('e') expires: string, @Query('s') signature: string, @Res() response: Response) {
+  async file(
+    @Req() request: Request,
+    @Query('e') expires: string,
+    @Query('s') signature: string,
+    @Res() response: Response,
+  ) {
     const key = decodeURIComponent(request.path.split('/files/')[1] ?? '');
     const body = await this.storage.readSigned(key, Number(expires), String(signature ?? ''));
     const pdf = key.endsWith('.pdf');

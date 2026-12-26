@@ -34,9 +34,14 @@ export function Dialog({
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <Radix.Title className="text-xl">{title}</Radix.Title>
-              {description && <Radix.Description className="mt-1 text-muted">{description}</Radix.Description>}
+              {description && (
+                <Radix.Description className="mt-1 text-muted">{description}</Radix.Description>
+              )}
             </div>
-            <Radix.Close className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-control hover:bg-wash" aria-label="Close">
+            <Radix.Close
+              className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-control hover:bg-wash"
+              aria-label="Close"
+            >
               <X aria-hidden className="size-5" />
             </Radix.Close>
           </div>

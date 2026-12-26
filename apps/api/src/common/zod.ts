@@ -23,9 +23,16 @@ class ZodPipe implements PipeTransform {
 
 // The generated documentation uses the same schemas that validate requests.
 const jsonSchema = (schema: z.ZodType) =>
-  z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any', target: 'openapi-3.0' }) as Record<string, unknown>;
+  z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any', target: 'openapi-3.0' }) as Record<
+    string,
+    unknown
+  >;
 
-function documented(schema: z.ZodType, param: ParameterDecorator, document: (json: Record<string, unknown>) => MethodDecorator[]): ParameterDecorator {
+function documented(
+  schema: z.ZodType,
+  param: ParameterDecorator,
+  document: (json: Record<string, unknown>) => MethodDecorator[],
+): ParameterDecorator {
   return (target, key, index) => {
     param(target, key, index);
     if (key === undefined) return;

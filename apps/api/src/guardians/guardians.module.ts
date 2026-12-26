@@ -19,7 +19,10 @@ export class GuardiansController {
   @Post('invitations')
   @Roles('ATHLETE')
   @Limit(5, 60)
-  async invite(@CurrentUser() user: SessionUser, @ZBody(inviteGuardianSchema) body: z.infer<typeof inviteGuardianSchema>) {
+  async invite(
+    @CurrentUser() user: SessionUser,
+    @ZBody(inviteGuardianSchema) body: z.infer<typeof inviteGuardianSchema>,
+  ) {
     await this.guardians.invite(user, body);
     return OK;
   }
@@ -33,7 +36,11 @@ export class GuardiansController {
   @Post('invitations/decision')
   @HttpCode(200)
   @Limit(30, 15)
-  async decide(@CurrentUser() user: SessionUser, @Query('token') token: string, @ZBody(guardianDecisionSchema) body: z.infer<typeof guardianDecisionSchema>) {
+  async decide(
+    @CurrentUser() user: SessionUser,
+    @Query('token') token: string,
+    @ZBody(guardianDecisionSchema) body: z.infer<typeof guardianDecisionSchema>,
+  ) {
     await this.guardians.decide(user, String(token ?? ''), body);
     return OK;
   }
@@ -46,7 +53,11 @@ export class GuardiansController {
 
   @Put('athletes/:publicId/permissions')
   @Roles('GUARDIAN')
-  async permissions(@CurrentUser() user: SessionUser, @Param('publicId') ref: string, @ZBody(guardianPermissionsSchema) body: z.infer<typeof guardianPermissionsSchema>) {
+  async permissions(
+    @CurrentUser() user: SessionUser,
+    @Param('publicId') ref: string,
+    @ZBody(guardianPermissionsSchema) body: z.infer<typeof guardianPermissionsSchema>,
+  ) {
     await this.guardians.setPermissions(user, ref, body);
     return OK;
   }

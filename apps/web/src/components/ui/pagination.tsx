@@ -2,7 +2,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ButtonLink } from './button';
 import { toQuery } from '@/lib/format';
 
-export function Pagination({ page, pageSize, total, path, params }: { page: number; pageSize: number; total: number; path: string; params: Record<string, string | string[] | undefined> }) {
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  path,
+  params,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  path: string;
+  params: Record<string, string | string[] | undefined>;
+}) {
   const pages = Math.ceil(total / pageSize);
   if (pages <= 1) return null;
   const to = (target: number) => path + toQuery({ ...params, page: target > 1 ? target : undefined });

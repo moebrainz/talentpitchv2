@@ -1,4 +1,11 @@
-import { COMPETITION_LEVEL_LABELS, type CompetitionLevel, REFERENCE_KINDS, type ReferenceKind, SPORT_LABELS, type SportId } from '@unboxtalent/shared';
+import {
+  COMPETITION_LEVEL_LABELS,
+  type CompetitionLevel,
+  REFERENCE_KINDS,
+  type ReferenceKind,
+  SPORT_LABELS,
+  type SportId,
+} from '@unboxtalent/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, PageTitle, Table } from '@/components/ui/basics';
@@ -23,7 +30,10 @@ export default async function Reference({ searchParams }: { searchParams: Search
   await requireAdmin('SUPPORT');
   const wanted = (await searchParams).kind;
   const kind = REFERENCE_KINDS.find((entry) => entry === wanted) ?? 'competitions';
-  const [rows, countryRows] = await Promise.all([load<ReferenceRow[]>(`/admin/reference/${kind}`), load<ReferenceRow[]>('/admin/reference/countries')]);
+  const [rows, countryRows] = await Promise.all([
+    load<ReferenceRow[]>(`/admin/reference/${kind}`),
+    load<ReferenceRow[]>('/admin/reference/countries'),
+  ]);
   const countries = countryRows.map(({ id, name }) => ({ value: id, label: name }));
   const details = (row: ReferenceRow) =>
     [
@@ -38,12 +48,20 @@ export default async function Reference({ searchParams }: { searchParams: Search
       .join(', ');
   return (
     <>
-      <PageTitle title="Reference data" action={<ReferenceDialog key={kind} kind={kind} noun={KINDS[kind].noun} countries={countries} />}>
+      <PageTitle
+        title="Reference data"
+        action={<ReferenceDialog key={kind} kind={kind} noun={KINDS[kind].noun} countries={countries} />}
+      >
         The lists people choose from. Nothing is deleted here, only switched off.
       </PageTitle>
       <nav aria-label="Lists" className="mb-5 flex flex-wrap gap-2">
         {REFERENCE_KINDS.map((entry) => (
-          <Link key={entry} href={`/admin/reference?kind=${entry}`} aria-current={entry === kind ? 'page' : undefined} className="grid min-h-11 place-items-center rounded-control border border-line bg-white px-4 font-medium hover:border-ink aria-[current=page]:border-pitch-700 aria-[current=page]:bg-pitch-100 aria-[current=page]:text-pitch-900">
+          <Link
+            key={entry}
+            href={`/admin/reference?kind=${entry}`}
+            aria-current={entry === kind ? 'page' : undefined}
+            className="grid min-h-11 place-items-center rounded-control border border-line bg-white px-4 font-medium hover:border-ink aria-[current=page]:border-pitch-700 aria-[current=page]:bg-pitch-100 aria-[current=page]:text-pitch-900"
+          >
             {KINDS[entry].title}
           </Link>
         ))}

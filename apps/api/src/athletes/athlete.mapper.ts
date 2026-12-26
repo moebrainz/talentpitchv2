@@ -28,14 +28,23 @@ export const cardSelect = {
   private: { select: { dateOfBirth: true } },
   sports: true,
   positions: { where: { isPrimary: true }, include: { position: true } },
-  career: { where: { ...current, verification: 'VERIFIED' }, include: { team: true }, orderBy: { startDate: 'desc' } },
+  career: {
+    where: { ...current, verification: 'VERIFIED' },
+    include: { team: true },
+    orderBy: { startDate: 'desc' },
+  },
   media: {
     where: { moderation: 'APPROVED', OR: [{ purpose: 'PROFILE_PHOTO' }, { type: 'VIDEO' }] },
     select: { purpose: true, type: true, sportId: true, thumbKey: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   },
   cases: { where: { type: 'ATHLETE_IDENTITY', status: 'VERIFIED' }, select: { id: true }, take: 1 },
-  _count: { select: { career: { where: { verification: 'VERIFIED' } }, statistics: { where: { verification: 'VERIFIED' } } } },
+  _count: {
+    select: {
+      career: { where: { verification: 'VERIFIED' } },
+      statistics: { where: { verification: 'VERIFIED' } },
+    },
+  },
 } satisfies Prisma.AthleteSelect;
 type CardRow = Prisma.AthleteGetPayload<{ select: typeof cardSelect }>;
 
@@ -65,9 +74,17 @@ export const profileInclude = {
 export type ProfileRow = Prisma.AthleteGetPayload<{ include: typeof profileInclude }>;
 
 /** School names are never shown to other people, because they reveal where a young person can be found. */
-const teamName = (team: { name: string; type: string }, full: boolean) => (team.type === 'SCHOOL' && !full ? 'School team' : team.name);
+const teamName = (team: { name: string; type: string }, full: boolean) =>
+  team.type === 'SCHOOL' && !full ? 'School team' : team.name;
 
-export const toPosition = (position: { id: string; name: string; code: string; group: string; mapX: number | null; mapY: number | null }): PositionDto => ({
+export const toPosition = (position: {
+  id: string;
+  name: string;
+  code: string;
+  group: string;
+  mapX: number | null;
+  mapY: number | null;
+}): PositionDto => ({
   id: position.id,
   name: position.name,
   code: position.code,
@@ -76,12 +93,22 @@ export const toPosition = (position: { id: string; name: string; code: string; g
   mapY: position.mapY,
 });
 
-export async function toCard(row: CardRow, storage: StorageService, wanted?: SportId): Promise<AthleteCardDto> {
+export async function toCard(
+  row: CardRow,
+  storage: StorageService,
+  wanted?: SportId,
+): Promise<AthleteCardDto> {
   const hidden = row.hiddenFields as HideableField[];
   const primary = row.sports.find((entry) => entry.isPrimary) ?? row.sports[0];
-  const sport = (wanted && row.sports.some((entry) => entry.sportId === wanted) ? wanted : primary?.sportId) as SportId;
-  const photo = hidden.includes('photos') ? undefined : row.media.find((item) => item.purpose === 'PROFILE_PHOTO');
-  const team = hidden.includes('currentTeam') ? undefined : row.career.find((entry) => entry.sportId === sport)?.team;
+  const sport = (
+    wanted && row.sports.some((entry) => entry.sportId === wanted) ? wanted : primary?.sportId
+  ) as SportId;
+  const photo = hidden.includes('photos')
+    ? undefined
+    : row.media.find((item) => item.purpose === 'PROFILE_PHOTO');
+  const team = hidden.includes('currentTeam')
+    ? undefined
+    : row.career.find((entry) => entry.sportId === sport)?.team;
   const position = row.positions.find((entry) => entry.position.sportId === sport)?.position;
   return {
     publicId: row.publicId,
@@ -168,6 +195,10 @@ export const toAchievement = (row: ProfileRow['achievements'][number]): Achievem
 
 export const toLabels = (row: ProfileRow, hidden: HideableField[]): VerificationLabels => ({
   identity: row.cases.some((entry) => entry.type === 'ATHLETE_IDENTITY' && entry.status === 'VERIFIED'),
-  verifiedCareerRecords: hidden.includes('careerHistory') ? 0 : row.career.filter((entry) => entry.verification === 'VERIFIED').length,
-  verifiedStatistics: hidden.includes('statistics') ? 0 : row.statistics.filter((entry) => entry.verification === 'VERIFIED').length,
+  verifiedCareerRecords: hidden.includes('careerHistory')
+    ? 0
+    : row.career.filter((entry) => entry.verification === 'VERIFIED').length,
+  verifiedStatistics: hidden.includes('statistics')
+    ? 0
+    : row.statistics.filter((entry) => entry.verification === 'VERIFIED').length,
 });

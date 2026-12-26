@@ -90,7 +90,11 @@ test('a new footballer builds a profile, is reviewed and becomes discoverable', 
   await approve(admin, 'Athlete identity', name);
   await approve(admin, 'Profile publication', name);
   await admin.goto('/admin/media');
-  await admin.getByRole('listitem').filter({ hasText: 'Two goals against Example City' }).getByRole('button', { name: /^Approve/ }).click();
+  await admin
+    .getByRole('listitem')
+    .filter({ hasText: 'Two goals against Example City' })
+    .getByRole('button', { name: /^Approve/ })
+    .click();
   await expect(admin.getByText('Two goals against Example City')).toBeHidden();
 
   await visitor.goto(`/discover?q=${encodeURIComponent(name)}`);

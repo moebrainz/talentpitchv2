@@ -17,7 +17,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const position = profile.sports[0]?.primaryPosition?.name;
   return {
     title: profile.displayName,
-    description: [position, AGE_BAND_LABELS[profile.ageBand], profile.region, profile.country].filter(Boolean).join(', '),
+    description: [position, AGE_BAND_LABELS[profile.ageBand], profile.region, profile.country]
+      .filter(Boolean)
+      .join(', '),
     // Search engines may list public profiles only, and never sample ones.
     robots: profile.viewer.kind === 'PUBLIC' && !profile.isSample ? undefined : { index: false },
   };
@@ -26,7 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AthletePage({ params, searchParams }: Props) {
   const [{ publicId }, query] = await Promise.all([params, searchParams]);
   const profile = await getProfile(publicId);
-  const sport = SPORTS.find((entry) => entry === query.sport && profile.sports.some((played) => played.sport === entry)) ?? profile.sports[0]!.sport;
+  const sport =
+    SPORTS.find(
+      (entry) => entry === query.sport && profile.sports.some((played) => played.sport === entry),
+    ) ?? profile.sports[0]!.sport;
   return (
     <>
       <RecordView publicId={profile.publicId} fromSearch={query.from === 'search'} />
@@ -43,7 +48,10 @@ export default async function AthletePage({ params, searchParams }: Props) {
         aside={
           <>
             <ScoutPanel profile={profile} sport={sport} />
-            <Link href={`/report?type=ATHLETE&id=${profile.publicId}`} className="inline-block py-2 text-sm font-medium text-muted underline underline-offset-4 hover:text-ink">
+            <Link
+              href={`/report?type=ATHLETE&id=${profile.publicId}`}
+              className="inline-block py-2 text-sm font-medium text-muted underline underline-offset-4 hover:text-ink"
+            >
               Report this profile
             </Link>
           </>

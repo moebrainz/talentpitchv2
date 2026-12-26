@@ -1,7 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type ComponentProps, createContext, type ReactNode, useContext, useId, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 import { type Method, RequestError, send } from '@/lib/api-client';
 import { cn, type Option } from '@/lib/format';
@@ -15,10 +23,15 @@ interface FormState {
 const FormContext = createContext<FormState>({ errors: {}, pending: false });
 export const useFormState = () => useContext(FormContext);
 
-export type Values = Record<string, string> & { all: (name: string) => string[]; on: (name: string) => boolean };
+export type Values = Record<string, string> & {
+  all: (name: string) => string[];
+  on: (name: string) => boolean;
+};
 function readForm(form: HTMLFormElement): Values {
   const data = new FormData(form);
-  const text: Record<string, unknown> = Object.fromEntries([...data.entries()].filter(([, value]) => typeof value === 'string'));
+  const text: Record<string, unknown> = Object.fromEntries(
+    [...data.entries()].filter(([, value]) => typeof value === 'string'),
+  );
   text.all = (name: string) => data.getAll(name).map(String);
   text.on = (name: string) => data.get(name) === 'on';
   return text as Values;
@@ -58,7 +71,9 @@ export function ApiForm<T = unknown>({
     const values = readForm(event.currentTarget);
     setState({ errors: {}, pending: true });
     try {
-      const payload = body ? body(values) : Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string'));
+      const payload = body
+        ? body(values)
+        : Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string'));
       const result = await send<T>(method, path, payload);
       setState({ errors: {}, pending: false });
       if (success) toast.success(success);
@@ -67,11 +82,19 @@ export function ApiForm<T = unknown>({
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
       const errors = error.body.fieldErrors ?? {};
-      const names = ref.current ? new Set([...ref.current.elements].map((element) => (element as HTMLInputElement).name)) : new Set();
+      const names = ref.current
+        ? new Set([...ref.current.elements].map((element) => (element as HTMLInputElement).name))
+        : new Set();
       const homeless = Object.entries(errors).filter(([name]) => !names.has(name));
-      setState({ errors, pending: false, message: homeless.length ? homeless.map(([, text]) => text).join(' ') : error.message });
+      setState({
+        errors,
+        pending: false,
+        message: homeless.length ? homeless.map(([, text]) => text).join(' ') : error.message,
+      });
       requestAnimationFrame(() => {
-        const target = ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? ref.current?.querySelector<HTMLElement>('[role="alert"]');
+        const target =
+          ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+          ref.current?.querySelector<HTMLElement>('[role="alert"]');
         target?.focus();
         target?.scrollIntoView({ block: 'center' });
       });
@@ -97,7 +120,8 @@ export function Submit({ children, ...props }: ComponentProps<typeof Button>) {
   );
 }
 
-const control = 'w-full rounded-control border border-field bg-white px-3 text-base text-ink placeholder:text-muted aria-invalid:border-danger-700 aria-invalid:ring-1 aria-invalid:ring-danger-700 disabled:bg-wash';
+const control =
+  'w-full rounded-control border border-field bg-white px-3 text-base text-ink placeholder:text-muted aria-invalid:border-danger-700 aria-invalid:ring-1 aria-invalid:ring-danger-700 disabled:bg-wash';
 
 interface FieldProps {
   label: ReactNode;
@@ -106,7 +130,21 @@ interface FieldProps {
   optional?: boolean;
   className?: string;
 }
-function Field({ label, name, hint, optional, className, children }: FieldProps & { children: (aria: { id: string; name: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) => ReactNode }) {
+function Field({
+  label,
+  name,
+  hint,
+  optional,
+  className,
+  children,
+}: FieldProps & {
+  children: (aria: {
+    id: string;
+    name: string;
+    'aria-invalid'?: boolean;
+    'aria-describedby'?: string;
+  }) => ReactNode;
+}) {
   const id = useId();
   const error = useFormState().errors[name];
   return (
@@ -123,7 +161,8 @@ function Field({ label, name, hint, optional, className, children }: FieldProps 
         id,
         name,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
+        'aria-describedby':
+          [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
       })}
       {error && (
         <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-danger-700">
@@ -134,14 +173,36 @@ function Field({ label, name, hint, optional, className, children }: FieldProps 
   );
 }
 
-export function TextField({ label, name, hint, optional, className, ...props }: FieldProps & Omit<ComponentProps<'input'>, 'name'>) {
+export function TextField({
+  label,
+  name,
+  hint,
+  optional,
+  className,
+  ...props
+}: FieldProps & Omit<ComponentProps<'input'>, 'name'>) {
   return (
-    <Field {...{ label, name, hint, optional, className }}>{(aria) => <input type="text" required={!optional} {...props} {...aria} className={cn(control, 'h-11')} />}</Field>
+    <Field {...{ label, name, hint, optional, className }}>
+      {(aria) => (
+        <input type="text" required={!optional} {...props} {...aria} className={cn(control, 'h-11')} />
+      )}
+    </Field>
   );
 }
-export function TextArea({ label, name, hint, optional, className, ...props }: FieldProps & Omit<ComponentProps<'textarea'>, 'name'>) {
+export function TextArea({
+  label,
+  name,
+  hint,
+  optional,
+  className,
+  ...props
+}: FieldProps & Omit<ComponentProps<'textarea'>, 'name'>) {
   return (
-    <Field {...{ label, name, hint, optional, className }}>{(aria) => <textarea rows={4} required={!optional} {...props} {...aria} className={cn(control, 'py-2.5')} />}</Field>
+    <Field {...{ label, name, hint, optional, className }}>
+      {(aria) => (
+        <textarea rows={4} required={!optional} {...props} {...aria} className={cn(control, 'py-2.5')} />
+      )}
+    </Field>
   );
 }
 export function SelectField({
@@ -169,7 +230,12 @@ export function SelectField({
     </Field>
   );
 }
-export function Checkbox({ label, name, hint, ...props }: FieldProps & Omit<ComponentProps<'input'>, 'name'>) {
+export function Checkbox({
+  label,
+  name,
+  hint,
+  ...props
+}: FieldProps & Omit<ComponentProps<'input'>, 'name'>) {
   const id = useId();
   const error = useFormState().errors[name];
   return (

@@ -15,8 +15,14 @@ export default async function Notes({ searchParams }: { searchParams: SearchPara
   const notes = await load<Paged<EvaluationNoteDto>>(`/evaluation-notes${toQuery({ page })}`);
   return (
     <>
-      <PageTitle title="Evaluation notes">Your notes, and any your verified colleagues have shared. Players never see them here.</PageTitle>
-      {notes.items.length ? <NoteList notes={notes.items} showAthlete /> : <Empty title="No notes yet">Open a player’s profile to write your first note.</Empty>}
+      <PageTitle title="Evaluation notes">
+        Your notes, and any your verified colleagues have shared. Players never see them here.
+      </PageTitle>
+      {notes.items.length ? (
+        <NoteList notes={notes.items} showAthlete />
+      ) : (
+        <Empty title="No notes yet">Open a player’s profile to write your first note.</Empty>
+      )}
       <Pagination {...notes} path="/scout/notes" params={{}} />
     </>
   );

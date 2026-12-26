@@ -11,11 +11,21 @@ export default async function Report({ searchParams }: { searchParams: SearchPar
   const [{ type, id, category }, me] = await Promise.all([searchParams, getMe()]);
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   return (
-    <Narrow title="Report a concern" intro="Tell us about a fake account, a request for money, abuse, or anything that puts a young person at risk.">
+    <Narrow
+      title="Report a concern"
+      intro="Tell us about a fake account, a request for money, abuse, or anything that puts a young person at risk."
+    >
       <div className="mb-6">
-        <Alert tone="wait" title="Is someone in danger right now?">Call the emergency services first. In Nigeria, dial 112.</Alert>
+        <Alert tone="wait" title="Is someone in danger right now?">
+          Call the emergency services first. In Nigeria, dial 112.
+        </Alert>
       </div>
-      <ReportForm signedIn={Boolean(me)} subjectType={text(type)} subjectId={text(id)} category={text(category)} />
+      <ReportForm
+        signedIn={Boolean(me)}
+        subjectType={text(type)}
+        subjectId={text(id)}
+        category={text(category)}
+      />
     </Narrow>
   );
 }

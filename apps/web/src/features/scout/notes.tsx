@@ -9,7 +9,12 @@ export function NoteList({ notes, showAthlete }: { notes: EvaluationNoteDto[]; s
   return (
     <ul className="space-y-4">
       {notes.map((note) => (
-        <li key={note.id} className={showAthlete ? 'rounded-card border border-line bg-white p-5' : 'border-b border-line pb-4'}>
+        <li
+          key={note.id}
+          className={
+            showAthlete ? 'rounded-card border border-line bg-white p-5' : 'border-b border-line pb-4'
+          }
+        >
           {showAthlete && (
             <h2 className="mb-1 text-lg">
               {note.athlete ? (

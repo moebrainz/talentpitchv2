@@ -1,0 +1,41 @@
+# One server running staging or production. The database and file storage are managed services outside it.
+name: unboxtalent
+services:
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    # Caddy replaces any X-Forwarded-For a visitor sends, which the API's rate limits rely on.
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+      STAGING_USER: ${STAGING_USER:-}
+      STAGING_PASSWORD_HASH: ${STAGING_PASSWORD_HASH:-}
+    volumes:
+      - ./${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      web: { condition: service_healthy }
+  web:
+    image: ${IMAGE_PREFIX:?}-web:${IMAGE_TAG:?}
+    restart: unless-stopped
+    env_file: web.env
+    depends_on:
+      api: { condition: service_healthy }
+  api:
+    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    env_file: api.env
+    # Lets requests and jobs in progress finish.
+    stop_grace_period: 30s
+  # Runs a dump or restore with the same major version of the tools as the database: see scripts/backup.sh.
+  backup:
+    image: postgres:16
+    profiles: [tools]
+    env_file: api.env
+    user: '${BACKUP_UID:-1000}'
+    entrypoint: ['/scripts/backup.sh', '/backups']
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+volumes:
+  caddy-data:

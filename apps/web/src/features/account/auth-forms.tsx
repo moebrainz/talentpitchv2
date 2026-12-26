@@ -25,21 +25,46 @@ export function SignUpForm({ role, email, next }: { role?: string; email?: strin
           We sent a link to {sentTo}. Open it to confirm your address, then sign in. It expires in 24 hours.
         </Alert>
         <ResendLink email={sentTo} />
-        {next && <p className="text-muted">After you confirm, open the invitation link in your email again.</p>}
+        {next && (
+          <p className="text-muted">After you confirm, open the invitation link in your email again.</p>
+        )}
       </div>
     );
   }
   return (
     <ApiForm
       path="/auth/register"
-      body={(values) => ({ name: values.name, email: values.email, password: values.password, role: values.role, acceptTerms: values.on('acceptTerms') })}
+      body={(values) => ({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        role: values.role,
+        acceptTerms: values.on('acceptTerms'),
+      })}
       onDone={(_, values) => setSentTo(values.email)}
       refresh={false}
     >
-      <Choices legend="How will you use unboxtalent?" name="role" columns="" defaultValue={role} options={SIGNUP_ROLES.map((value) => ({ value, label: ROLE_LABELS[value], hint: ROLE_HINTS[value] }))} />
-      <TextField name="name" label="Your full name" hint="Only our reviewers see this. Players choose a separate display name." autoComplete="name" />
+      <Choices
+        legend="How will you use unboxtalent?"
+        name="role"
+        columns=""
+        defaultValue={role}
+        options={SIGNUP_ROLES.map((value) => ({ value, label: ROLE_LABELS[value], hint: ROLE_HINTS[value] }))}
+      />
+      <TextField
+        name="name"
+        label="Your full name"
+        hint="Only our reviewers see this. Players choose a separate display name."
+        autoComplete="name"
+      />
       <TextField name="email" label="Email" type="email" autoComplete="email" defaultValue={email} />
-      <TextField name="password" label="Password" type="password" hint="At least 10 characters. Three or four random words work well." autoComplete="new-password" />
+      <TextField
+        name="password"
+        label="Password"
+        type="password"
+        hint="At least 10 characters. Three or four random words work well."
+        autoComplete="new-password"
+      />
       <Checkbox
         name="acceptTerms"
         label={
@@ -72,7 +97,12 @@ function ResendLink({ email }: { email: string }) {
     <div>
       <Button
         variant="secondary"
-        onClick={() => send('POST', '/auth/resend-verification', { email }).then(() => setMessage('Sent. Check your spam folder too.'), (error: Error) => setMessage(error.message))}
+        onClick={() =>
+          send('POST', '/auth/resend-verification', { email }).then(
+            () => setMessage('Sent. Check your spam folder too.'),
+            (error: Error) => setMessage(error.message),
+          )
+        }
       >
         Send a new link
       </Button>
@@ -106,12 +136,21 @@ export function SignInForm({ next }: { next: string }) {
   );
 }
 
-function SignInFields({ onDone, onUnconfirmed }: { onDone: () => void; onUnconfirmed: (email: string) => void }) {
+function SignInFields({
+  onDone,
+  onUnconfirmed,
+}: {
+  onDone: () => void;
+  onUnconfirmed: (email: string) => void;
+}) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { email, password } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const { email, password } = Object.fromEntries(new FormData(event.currentTarget)) as Record<
+      string,
+      string
+    >;
     setPending(true);
     setMessage('');
     try {
@@ -129,7 +168,10 @@ function SignInFields({ onDone, onUnconfirmed }: { onDone: () => void; onUnconfi
       <TextField name="email" label="Email" type="email" autoComplete="email" />
       <TextField name="password" label="Password" type="password" autoComplete="current-password" />
       <p className="-mt-2">
-        <Link href="/forgot-password" className="text-sm font-medium text-pitch-700 underline underline-offset-4">
+        <Link
+          href="/forgot-password"
+          className="text-sm font-medium text-pitch-700 underline underline-offset-4"
+        >
           Forgot your password?
         </Link>
       </p>
@@ -143,7 +185,12 @@ function SignInFields({ onDone, onUnconfirmed }: { onDone: () => void; onUnconfi
 
 export function ForgotForm() {
   const [done, setDone] = useState(false);
-  if (done) return <Alert tone="good" title="Check your email">If an account uses that address, we have sent a link to choose a new password.</Alert>;
+  if (done)
+    return (
+      <Alert tone="good" title="Check your email">
+        If an account uses that address, we have sent a link to choose a new password.
+      </Alert>
+    );
   return (
     <ApiForm path="/auth/forgot-password" onDone={() => setDone(true)} refresh={false}>
       <TextField name="email" label="Email" type="email" autoComplete="email" />
@@ -156,14 +203,29 @@ export function ResetForm({ token }: { token: string }) {
   const [done, setDone] = useState(false);
   if (done) {
     return (
-      <Alert tone="good" title="Your password has changed" action={<ButtonLink href="/sign-in">Sign in</ButtonLink>}>
+      <Alert
+        tone="good"
+        title="Your password has changed"
+        action={<ButtonLink href="/sign-in">Sign in</ButtonLink>}
+      >
         You have been signed out on every device.
       </Alert>
     );
   }
   return (
-    <ApiForm path="/auth/reset-password" body={(values) => ({ token, password: values.password })} onDone={() => setDone(true)} refresh={false}>
-      <TextField name="password" label="New password" type="password" hint="At least 10 characters" autoComplete="new-password" />
+    <ApiForm
+      path="/auth/reset-password"
+      body={(values) => ({ token, password: values.password })}
+      onDone={() => setDone(true)}
+      refresh={false}
+    >
+      <TextField
+        name="password"
+        label="New password"
+        type="password"
+        hint="At least 10 characters"
+        autoComplete="new-password"
+      />
       <Submit className="w-full">Save new password</Submit>
     </ApiForm>
   );
@@ -174,7 +236,11 @@ export function VerifyEmail({ token }: { token: string }) {
   const [done, setDone] = useState(false);
   if (done) {
     return (
-      <Alert tone="good" title="Your email is confirmed" action={<ButtonLink href="/sign-in">Sign in</ButtonLink>}>
+      <Alert
+        tone="good"
+        title="Your email is confirmed"
+        action={<ButtonLink href="/sign-in">Sign in</ButtonLink>}
+      >
         Sign in to set up your profile.
       </Alert>
     );

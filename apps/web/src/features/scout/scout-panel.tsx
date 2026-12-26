@@ -17,7 +17,11 @@ export async function ScoutPanel({ profile, sport }: { profile: AthleteProfileDt
     return (
       <Card>
         <p>{viewer.kind === 'OWNER' ? 'This is your profile.' : 'You look after this profile.'}</p>
-        <ButtonLink className="mt-3" size="sm" href={viewer.kind === 'OWNER' ? '/athlete/profile' : `/guardian/athletes/${publicId}/profile`}>
+        <ButtonLink
+          className="mt-3"
+          size="sm"
+          href={viewer.kind === 'OWNER' ? '/athlete/profile' : `/guardian/athletes/${publicId}/profile`}
+        >
           Edit profile
         </ButtonLink>
       </Card>
@@ -29,8 +33,13 @@ export async function ScoutPanel({ profile, sport }: { profile: AthleteProfileDt
     return (
       <Card>
         <h2 className="text-lg">{scout ? 'Get verified to make contact' : 'Are you a scout?'}</h2>
-        <p className="mt-1.5 text-muted">Only scouts we have checked can save players and ask to make contact.</p>
-        <ButtonLink className="mt-4 w-full" href={scout ? '/scout/organisation' : `/sign-in?next=/athletes/${publicId}`}>
+        <p className="mt-1.5 text-muted">
+          Only scouts we have checked can save players and ask to make contact.
+        </p>
+        <ButtonLink
+          className="mt-4 w-full"
+          href={scout ? '/scout/organisation' : `/sign-in?next=/athletes/${publicId}`}
+        >
           {scout ? 'See your verification' : 'Sign in as a scout'}
         </ButtonLink>
         {!me && (
@@ -47,11 +56,19 @@ export async function ScoutPanel({ profile, sport }: { profile: AthleteProfileDt
   const notes = await load<Paged<EvaluationNoteDto>>(`/evaluation-notes?athlete=${publicId}`);
   return (
     <Card className="space-y-4 p-4 sm:p-5">
-      {(viewer.contact === 'AVAILABLE' || viewer.contact === 'AVAILABLE_VIA_GUARDIAN') && <RequestContact publicId={publicId} name={displayName} guardian={viewer.contact === 'AVAILABLE_VIA_GUARDIAN'} />}
+      {(viewer.contact === 'AVAILABLE' || viewer.contact === 'AVAILABLE_VIA_GUARDIAN') && (
+        <RequestContact
+          publicId={publicId}
+          name={displayName}
+          guardian={viewer.contact === 'AVAILABLE_VIA_GUARDIAN'}
+        />
+      )}
       {viewer.contact === 'NOT_AVAILABLE' && <p>This player’s guardian is not accepting contact requests.</p>}
       {(viewer.contact === 'OPEN_REQUEST' || viewer.contact === 'CONNECTED') && (
         <p>
-          {viewer.contact === 'CONNECTED' ? 'Your request was accepted. ' : 'You have a request waiting for an answer. '}
+          {viewer.contact === 'CONNECTED'
+            ? 'Your request was accepted. '
+            : 'You have a request waiting for an answer. '}
           <Link href="/scout/requests" className={link}>
             Open requests
           </Link>

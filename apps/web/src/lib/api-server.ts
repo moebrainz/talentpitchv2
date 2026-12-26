@@ -22,7 +22,9 @@ export async function api<T>(path: string): Promise<T> {
   });
   if (response.ok) return (await response.json()) as T;
   const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
-  throw new ApiError(body ?? { statusCode: response.status, code: 'UNAVAILABLE', message: 'The service is not responding.' });
+  throw new ApiError(
+    body ?? { statusCode: response.status, code: 'UNAVAILABLE', message: 'The service is not responding.' },
+  );
 }
 
 /** For pages: missing items become a 404 page and refusals become the permission page. */

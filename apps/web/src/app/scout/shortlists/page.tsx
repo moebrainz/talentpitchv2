@@ -21,7 +21,10 @@ export default async function Shortlists() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {lists.map((list) => (
             <li key={list.id}>
-              <Link href={`/scout/shortlists/${list.id}`} className="block rounded-card border border-line bg-white p-5 hover:border-pitch-700">
+              <Link
+                href={`/scout/shortlists/${list.id}`}
+                className="block rounded-card border border-line bg-white p-5 hover:border-pitch-700"
+              >
                 <span className="text-lg font-semibold wrap-break-word">{list.name}</span>
                 <span className="block text-muted">
                   {plural(list.count, 'player')}, updated {formatDate(list.updatedAt)}

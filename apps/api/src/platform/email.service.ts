@@ -32,7 +32,9 @@ export class EmailService {
   async sendDue(limit = 20): Promise<void> {
     if (!this.transport) return;
     // Claiming a row pushes its next attempt into the future, so two instances never send the same message.
-    const due = await this.prisma.$queryRaw<{ id: string; to: string; subject: string; body: string; attempts: number }[]>`
+    const due = await this.prisma.$queryRaw<
+      { id: string; to: string; subject: string; body: string; attempts: number }[]
+    >`
       UPDATE email_outbox SET attempts = attempts + 1, "nextAttemptAt" = now() + (interval '1 minute' * power(2, attempts))
       WHERE id IN (
         SELECT id FROM email_outbox
@@ -49,7 +51,10 @@ export class EmailService {
           text: message.body,
           html: toHtml(message.body),
         });
-        await this.prisma.emailOutbox.update({ where: { id: message.id }, data: { sentAt: new Date(), body: null, lastError: null } });
+        await this.prisma.emailOutbox.update({
+          where: { id: message.id },
+          data: { sentAt: new Date(), body: null, lastError: null },
+        });
       } catch (error) {
         const lastError = error instanceof Error ? error.message.slice(0, 300) : 'Unknown error';
         const failed = message.attempts >= MAX_ATTEMPTS;
@@ -63,13 +68,17 @@ export class EmailService {
   }
 }
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 function toHtml(body: string): string {
   const paragraphs = body
     .split('\n\n')
-    .map((line) => escapeHtml(line).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:#0b5a3c">${url}</a>`))
+    .map((line) =>
+      escapeHtml(line).replace(
+        /https?:\/\/[^\s<]+/g,
+        (url) => `<a href="${url}" style="color:#0b5a3c">${url}</a>`,
+      ),
+    )
     .map((line) => `<p style="margin:0 0 16px">${line}</p>`)
     .join('');
   return `<div style="font:16px/1.5 Arial,sans-serif;color:#14201b;max-width:560px;margin:0 auto;padding:24px">${paragraphs}</div>`;

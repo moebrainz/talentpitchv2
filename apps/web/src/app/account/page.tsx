@@ -16,12 +16,19 @@ export default async function Account() {
       <PageTitle title="Account">{me.email}</PageTitle>
       {limited && (
         <>
-          <Alert tone="bad" title={me.status === 'SUSPENDED' ? 'Your account is suspended' : 'Your account is restricted'}>
+          <Alert
+            tone="bad"
+            title={me.status === 'SUSPENDED' ? 'Your account is suspended' : 'Your account is restricted'}
+          >
             {me.statusReason} Your profile is hidden while this lasts.
           </Alert>
           <Card>
             <CardTitle>Appeal this decision</CardTitle>
-            <ReportForm fixed={{ subjectType: 'ACCOUNT', category: 'APPEAL' }} signedIn submitLabel="Send appeal" />
+            <ReportForm
+              fixed={{ subjectType: 'ACCOUNT', category: 'APPEAL' }}
+              signedIn
+              submitLabel="Send appeal"
+            />
           </Card>
         </>
       )}
@@ -30,7 +37,11 @@ export default async function Account() {
           tone="wait"
           title="Your account is due to be deleted"
           action={
-            <ActionButton path="/users/me/cancel-deletion" success="Your account will be kept" variant="secondary">
+            <ActionButton
+              path="/users/me/cancel-deletion"
+              success="Your account will be kept"
+              variant="secondary"
+            >
               Keep my account
             </ActionButton>
           }
@@ -49,8 +60,12 @@ export default async function Account() {
       <Card>
         <CardTitle>Your information</CardTitle>
         <p className="text-muted">
-          You can edit most things yourself. If something about you is wrong and you cannot change it, such as your date of birth,{' '}
-          <Link href="/report?type=ACCOUNT&category=CORRECTION_REQUEST" className="font-semibold text-pitch-700 underline underline-offset-4">
+          You can edit most things yourself. If something about you is wrong and you cannot change it, such as
+          your date of birth,{' '}
+          <Link
+            href="/report?type=ACCOUNT&category=CORRECTION_REQUEST"
+            className="font-semibold text-pitch-700 underline underline-offset-4"
+          >
             ask us to correct it
           </Link>
           .
@@ -59,7 +74,10 @@ export default async function Account() {
       {!me.deletionRequestedAt && (
         <Card>
           <CardTitle>Delete your account</CardTitle>
-          <p className="mb-4 text-muted">Your profile, photos, documents and requests are hidden straight away and erased after a short waiting period.</p>
+          <p className="mb-4 text-muted">
+            Your profile, photos, documents and requests are hidden straight away and erased after a short
+            waiting period.
+          </p>
           <DeleteAccount />
         </Card>
       )}

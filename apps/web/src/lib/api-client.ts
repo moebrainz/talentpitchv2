@@ -10,7 +10,8 @@ export class RequestError extends Error {
 const offline: ApiErrorBody = {
   statusCode: 0,
   code: 'OFFLINE',
-  message: 'We could not reach unboxtalent. Check your connection and try again. Nothing you typed has been lost.',
+  message:
+    'We could not reach unboxtalent. Check your connection and try again. Nothing you typed has been lost.',
 };
 
 export async function send<T = unknown>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -26,7 +27,14 @@ export async function send<T = unknown>(method: Method, path: string, body?: unk
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new RequestError((data as ApiErrorBody | null) ?? { ...offline, statusCode: response.status, code: 'UNAVAILABLE', message: 'Something went wrong. Try again in a moment.' });
+    throw new RequestError(
+      (data as ApiErrorBody | null) ?? {
+        ...offline,
+        statusCode: response.status,
+        code: 'UNAVAILABLE',
+        message: 'Something went wrong. Try again in a moment.',
+      },
+    );
   }
   return data as T;
 }
@@ -37,7 +45,8 @@ export function upload<T>(path: string, form: FormData, onProgress: (percent: nu
     const request = new XMLHttpRequest();
     request.open('POST', `/api/v1${path}`);
     request.responseType = 'json';
-    request.upload.onprogress = (event) => event.lengthComputable && onProgress(Math.round((event.loaded / event.total) * 100));
+    request.upload.onprogress = (event) =>
+      event.lengthComputable && onProgress(Math.round((event.loaded / event.total) * 100));
     request.onerror = () => reject(new RequestError(offline));
     request.onload = () => {
       if (request.status < 300) resolve(request.response as T);

@@ -13,7 +13,8 @@ export function ActivityChart({ activity }: { activity: AthleteActivityDto }) {
       series={SERIES}
       heading={
         <p>
-          <strong className="text-3xl">{activity.totalViews}</strong> <span className="text-muted">in {activity.days} days</span>
+          <strong className="text-3xl">{activity.totalViews}</strong>{' '}
+          <span className="text-muted">in {activity.days} days</span>
         </p>
       }
     />

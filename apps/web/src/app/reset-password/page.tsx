@@ -14,7 +14,11 @@ export default async function ResetPassword({ searchParams }: { searchParams: Se
       {typeof token === 'string' ? (
         <ResetForm token={token} />
       ) : (
-        <Alert tone="wait" title="This link is not complete" action={<ButtonLink href="/forgot-password">Get a new link</ButtonLink>}>
+        <Alert
+          tone="wait"
+          title="This link is not complete"
+          action={<ButtonLink href="/forgot-password">Get a new link</ButtonLink>}
+        >
           Open the link from your email again, or ask for a new one.
         </Alert>
       )}

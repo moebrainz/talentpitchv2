@@ -23,7 +23,8 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthedRequest>();
-    const meta = <T>(key: string) => this.reflector.getAllAndOverride<T | undefined>(key, [context.getHandler(), context.getClass()]);
+    const meta = <T>(key: string) =>
+      this.reflector.getAllAndOverride<T | undefined>(key, [context.getHandler(), context.getClass()]);
     const writes = !SAFE_METHODS.includes(request.method);
     if (writes) this.assertSameOrigin(request);
 
@@ -35,19 +36,34 @@ export class AuthGuard implements CanActivate {
     }
     if (!meta<boolean>(ANY_STATUS) && !meta<boolean>(PUBLIC)) {
       if (user.status === 'SUSPENDED' || user.status === 'DELETED') {
-        throw forbidden('Your account is suspended. You can appeal from your account page.', 'ACCOUNT_SUSPENDED');
+        throw forbidden(
+          'Your account is suspended. You can appeal from your account page.',
+          'ACCOUNT_SUSPENDED',
+        );
       }
       if (writes && user.status === 'RESTRICTED') {
-        throw forbidden('Your account is restricted, so you cannot make changes. You can appeal from your account page.', 'ACCOUNT_RESTRICTED');
+        throw forbidden(
+          'Your account is restricted, so you cannot make changes. You can appeal from your account page.',
+          'ACCOUNT_RESTRICTED',
+        );
       }
       if (writes && user.deletionRequestedAt) {
-        throw forbidden('Your account is due to be deleted. Cancel the deletion to make changes.', 'ACCOUNT_CLOSING');
+        throw forbidden(
+          'Your account is due to be deleted. Cancel the deletion to make changes.',
+          'ACCOUNT_CLOSING',
+        );
       }
     }
     const roles = meta<Role[]>(ROLES);
     if (roles && !roles.some((role) => user.roles.includes(role))) throw forbidden();
     const permissions = meta<AdminPermission[]>(PERMISSIONS);
-    if (permissions && !(user.roles.includes('ADMIN') && [...permissions, 'SUPER'].some((p) => user.permissions.includes(p as AdminPermission)))) {
+    if (
+      permissions &&
+      !(
+        user.roles.includes('ADMIN') &&
+        [...permissions, 'SUPER'].some((p) => user.permissions.includes(p as AdminPermission))
+      )
+    ) {
       throw forbidden();
     }
     return true;
@@ -57,7 +73,9 @@ export class AuthGuard implements CanActivate {
   private assertSameOrigin(request: AuthedRequest): void {
     const origin = request.headers.origin;
     const site = request.headers['sec-fetch-site'];
-    const allowed = origin ? origin === this.config.WEB_URL : !site || site === 'same-origin' || site === 'none';
+    const allowed = origin
+      ? origin === this.config.WEB_URL
+      : !site || site === 'same-origin' || site === 'none';
     if (!allowed) throw forbidden('This request came from another site.', 'CROSS_SITE');
   }
 

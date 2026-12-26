@@ -12,7 +12,10 @@ export default async function SignUp({ searchParams }: { searchParams: SearchPar
   const { role, next } = await searchParams;
   return (
     <Narrow title="Create your account" intro="It is free. You choose what other people see.">
-      <SignUpForm role={typeof role === 'string' ? role : undefined} next={typeof next === 'string' ? next : undefined} />
+      <SignUpForm
+        role={typeof role === 'string' ? role : undefined}
+        next={typeof next === 'string' ? next : undefined}
+      />
     </Narrow>
   );
 }

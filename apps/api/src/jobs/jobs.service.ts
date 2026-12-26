@@ -69,7 +69,10 @@ export class JobsService {
       select: { id: true, userId: true },
     });
     for (const row of rows) {
-      await this.prisma.verificationCase.updateMany({ where: { scoutProfileId: row.id, status: 'VERIFIED' }, data: { status: 'EXPIRED' } });
+      await this.prisma.verificationCase.updateMany({
+        where: { scoutProfileId: row.id, status: 'VERIFIED' },
+        data: { status: 'EXPIRED' },
+      });
       await this.notifications.notify(row.userId, {
         title: 'Your scout verification needs renewing',
         body: 'Submit up-to-date documents to get back into player discovery.',
@@ -88,14 +91,22 @@ export class JobsService {
     });
     for (const user of due) {
       const files = await this.prisma.mediaAsset.findMany({
-        where: { OR: [{ ownerId: user.id }, { athleteId: user.athlete?.id ?? undefined, NOT: { athleteId: null } }].slice(0, user.athlete ? 2 : 1) },
+        where: {
+          OR: [
+            { ownerId: user.id },
+            { athleteId: user.athlete?.id ?? undefined, NOT: { athleteId: null } },
+          ].slice(0, user.athlete ? 2 : 1),
+        },
         select: { storageKey: true, thumbKey: true },
       });
       await this.storage.remove(files.flatMap((file) => [file.storageKey, file.thumbKey]));
       await this.prisma.$transaction(async (tx) => {
         await tx.emailOutbox.deleteMany({ where: { to: user.email } });
         await tx.user.deleteMany({ where: { id: user.id } });
-        await this.audit.log({ actorId: null, action: 'user.purged', entityType: 'User', entityId: user.id }, tx);
+        await this.audit.log(
+          { actorId: null, action: 'user.purged', entityType: 'User', entityId: user.id },
+          tx,
+        );
       });
     }
   }

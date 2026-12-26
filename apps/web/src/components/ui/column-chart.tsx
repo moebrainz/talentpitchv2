@@ -12,7 +12,15 @@ export interface Series {
 const COLORS = { green: 'bg-pitch-500', blue: 'bg-[#3a6fc4]', orange: 'bg-court-500' };
 
 /** Daily totals as stacked columns. The same numbers are in a table for anyone who prefers or needs one. */
-export function ColumnChart({ rows, series, heading }: { rows: ({ date: string } & Record<string, number | string>)[]; series: Series[]; heading: ReactNode }) {
+export function ColumnChart({
+  rows,
+  series,
+  heading,
+}: {
+  rows: ({ date: string } & Record<string, number | string>)[];
+  series: Series[];
+  heading: ReactNode;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const value = (row: (typeof rows)[number], key: string) => Number(row[key]);
   const total = (row: (typeof rows)[number]) => series.reduce((sum, entry) => sum + value(row, entry.key), 0);
@@ -32,12 +40,34 @@ export function ColumnChart({ rows, series, heading }: { rows: ({ date: string }
         </ul>
       </div>
       <p aria-hidden className="mt-3 h-5 truncate text-sm text-muted">
-        {shown ? `${formatDate(shown.date)}: ${series.map((entry) => `${value(shown, entry.key)} ${entry.label.toLowerCase()}`).join(', ')}` : `Top of the scale: ${top} a day`}
+        {shown
+          ? `${formatDate(shown.date)}: ${series.map((entry) => `${value(shown, entry.key)} ${entry.label.toLowerCase()}`).join(', ')}`
+          : `Top of the scale: ${top} a day`}
       </p>
-      <div aria-hidden className="mt-1 flex h-32 items-end gap-0.5 border-b border-field" onPointerLeave={() => setActive(null)}>
+      <div
+        aria-hidden
+        className="mt-1 flex h-32 items-end gap-0.5 border-b border-field"
+        onPointerLeave={() => setActive(null)}
+      >
         {rows.map((row, index) => (
-          <div key={row.date} className="flex h-full flex-1 flex-col justify-end gap-0.5 hover:bg-wash" onPointerEnter={() => setActive(index)} onPointerDown={() => setActive(index)}>
-            {series.toReversed().map((entry) => value(row, entry.key) > 0 && <div key={entry.key} className={`mx-auto w-full max-w-5 rounded-t-sm ${COLORS[entry.color]}`} style={{ height: `${(value(row, entry.key) / top) * 94}%` }} />)}
+          <div
+            key={row.date}
+            className="flex h-full flex-1 flex-col justify-end gap-0.5 hover:bg-wash"
+            onPointerEnter={() => setActive(index)}
+            onPointerDown={() => setActive(index)}
+          >
+            {series
+              .toReversed()
+              .map(
+                (entry) =>
+                  value(row, entry.key) > 0 && (
+                    <div
+                      key={entry.key}
+                      className={`mx-auto w-full max-w-5 rounded-t-sm ${COLORS[entry.color]}`}
+                      style={{ height: `${(value(row, entry.key) / top) * 94}%` }}
+                    />
+                  ),
+              )}
           </div>
         ))}
       </div>

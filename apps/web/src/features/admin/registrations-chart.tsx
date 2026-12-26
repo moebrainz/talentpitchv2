@@ -15,7 +15,8 @@ export function RegistrationsChart({ rows }: { rows: AdminAnalyticsDto['registra
       series={SERIES}
       heading={
         <p>
-          <strong className="text-3xl">{total}</strong> <span className="text-muted">in {rows.length} days</span>
+          <strong className="text-3xl">{total}</strong>{' '}
+          <span className="text-muted">in {rows.length} days</span>
         </p>
       }
     />

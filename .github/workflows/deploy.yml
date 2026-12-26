@@ -1,0 +1,96 @@
+# Started by hand. Needs the GitHub environments "staging" and "production": see docs/DEPLOYMENT.md.
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        required: true
+      migrate:
+        description: I have reviewed the waiting database migrations. Back up, then apply them.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-${{ inputs.environment }}
+
+jobs:
+  images:
+    name: Build images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      packages: write
+    outputs:
+      prefix: ${{ steps.name.outputs.prefix }}
+    steps:
+      - name: Only the main branch, and only after CI passed for this commit
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo '::error::Deploy from main.'; exit 1; }
+          for check in 'Lint, types and tests' 'Browser tests'; do
+            result=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -f check_name="$check" --jq '.check_runs[0].conclusion')
+            [ "$result" = success ] || { echo "::error::\"$check\" has not passed for this commit (${result:-not run})."; exit 1; }
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: name
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/api.Dockerfile
+          push: true
+          tags: ${{ steps.name.outputs.prefix }}-api:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/web.Dockerfile
+          push: true
+          tags: ${{ steps.name.outputs.prefix }}-web:${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Connect to the server
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id\n  StrictHostKeyChecking yes\n' "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+      - name: Deploy
+        run: |
+          scp -r deploy/compose.yaml deploy/Caddyfile deploy/Caddyfile.staging deploy/deploy.sh scripts server:unboxtalent/
+          ssh server "cd unboxtalent && ./deploy.sh $GITHUB_SHA ${{ inputs.migrate && '--migrate' || '' }}"
+      - name: Check the live site
+        run: scripts/smoke.sh "$SITE_URL"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SMOKE_AUTH: ${{ secrets.SMOKE_AUTH }}

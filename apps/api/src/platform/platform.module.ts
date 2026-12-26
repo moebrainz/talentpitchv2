@@ -8,7 +8,15 @@ import { NotificationsService } from './notifications.service.js';
 import { SettingsService } from './settings.service.js';
 import { StorageService } from './storage.service.js';
 
-const providers = [PrismaService, SettingsService, AuditService, EmailService, NotificationsService, StorageService, AccessService];
+const providers = [
+  PrismaService,
+  SettingsService,
+  AuditService,
+  EmailService,
+  NotificationsService,
+  StorageService,
+  AccessService,
+];
 
 @Global()
 @Module({

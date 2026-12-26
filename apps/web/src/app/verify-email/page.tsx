@@ -14,7 +14,11 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       {typeof token === 'string' ? (
         <VerifyEmail token={token} />
       ) : (
-        <Alert tone="wait" title="This link is not complete" action={<ButtonLink href="/sign-in">Get a new link</ButtonLink>}>
+        <Alert
+          tone="wait"
+          title="This link is not complete"
+          action={<ButtonLink href="/sign-in">Get a new link</ButtonLink>}
+        >
           Open the link from your email again, or ask for a new one.
         </Alert>
       )}

@@ -14,7 +14,8 @@ import { UsersService } from './users.service.js';
     {
       provide: AUTH,
       inject: [PrismaService, EmailService, CONFIG],
-      useFactory: (prisma: PrismaService, email: EmailService, config: Config) => createAuth(prisma, email, config),
+      useFactory: (prisma: PrismaService, email: EmailService, config: Config) =>
+        createAuth(prisma, email, config),
     },
   ],
   exports: [AUTH],

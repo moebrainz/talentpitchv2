@@ -41,7 +41,13 @@ export class UsersService {
 
   async rename(user: SessionUser, name: string): Promise<void> {
     await this.prisma.user.update({ where: { id: user.id }, data: { name } });
-    await this.audit.log({ actorId: user.id, action: 'user.update', entityType: 'User', entityId: user.id, metadata: { fields: ['name'] } });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'user.update',
+      entityType: 'User',
+      entityId: user.id,
+      metadata: { fields: ['name'] },
+    });
   }
 
   /** Hides everything now. A background job erases the account after the grace period. */
@@ -50,7 +56,10 @@ export class UsersService {
     await this.prisma.$transaction(async (tx) => {
       const now = new Date();
       await tx.user.update({ where: { id: user.id }, data: { deletionRequestedAt: now } });
-      await tx.athlete.updateMany({ where: { userId: user.id, status: { not: 'RESTRICTED' } }, data: { status: 'DEACTIVATED', featured: false } });
+      await tx.athlete.updateMany({
+        where: { userId: user.id, status: { not: 'RESTRICTED' } },
+        data: { status: 'DEACTIVATED', featured: false },
+      });
       await tx.connectionRequest.updateMany({
         where: { status: 'PENDING', athlete: { userId: user.id } },
         data: { status: 'DECLINED', respondedAt: now },
@@ -64,15 +73,28 @@ export class UsersService {
         select: { id: true, athlete: { select: { id: true, userId: true } } },
       });
       for (const { id, athlete } of consents) {
-        await tx.guardianRelationship.update({ where: { id }, data: { status: 'WITHDRAWN', withdrawnAt: now } });
-        await tx.athlete.updateMany({ where: { id: athlete.id, status: { not: 'RESTRICTED' } }, data: { status: 'DEACTIVATED', featured: false } });
+        await tx.guardianRelationship.update({
+          where: { id },
+          data: { status: 'WITHDRAWN', withdrawnAt: now },
+        });
+        await tx.athlete.updateMany({
+          where: { id: athlete.id, status: { not: 'RESTRICTED' } },
+          data: { status: 'DEACTIVATED', featured: false },
+        });
         await this.notifications.notify(
           athlete.userId,
-          { title: 'Your guardian closed their account', body: 'Your profile is hidden until another parent or guardian gives consent.', href: '/athlete/account' },
+          {
+            title: 'Your guardian closed their account',
+            body: 'Your profile is hidden until another parent or guardian gives consent.',
+            href: '/athlete/account',
+          },
           tx,
         );
       }
-      await this.audit.log({ actorId: user.id, action: 'user.deletion_requested', entityType: 'User', entityId: user.id }, tx);
+      await this.audit.log(
+        { actorId: user.id, action: 'user.deletion_requested', entityType: 'User', entityId: user.id },
+        tx,
+      );
       await this.notifications.notify(
         user.id,
         {
@@ -87,6 +109,11 @@ export class UsersService {
 
   async cancelDeletion(user: SessionUser): Promise<void> {
     await this.prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: null } });
-    await this.audit.log({ actorId: user.id, action: 'user.deletion_cancelled', entityType: 'User', entityId: user.id });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'user.deletion_cancelled',
+      entityType: 'User',
+      entityId: user.id,
+    });
   }
 }

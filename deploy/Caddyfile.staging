@@ -1,0 +1,10 @@
+# Staging is never open to the public. Only the health check answers without the shared password.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	header X-Robots-Tag noindex
+	@private not path /api/v1/health/*
+	basic_auth @private {
+		{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+	}
+	reverse_proxy web:3000
+}

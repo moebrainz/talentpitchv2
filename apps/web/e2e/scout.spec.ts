@@ -35,7 +35,10 @@ test('a scout is verified, then finds, saves, compares and contacts players', as
 
   await page.goto('/scout/discover?q=Tobi');
   await page.getByRole('button', { name: 'Compare Tobi Sample-Ade' }).click();
-  await page.getByRole('region', { name: 'Players to compare' }).getByRole('link', { name: 'Compare' }).click();
+  await page
+    .getByRole('region', { name: 'Players to compare' })
+    .getByRole('link', { name: 'Compare' })
+    .click();
   await expect(page.getByRole('columnheader', { name: /Tobi Sample-Ade/ })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: /Chidera Sample-Okeke/ })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Preferred foot' })).toBeVisible();
@@ -56,7 +59,9 @@ test('a scout is verified, then finds, saves, compares and contacts players', as
   await expect(page.getByText('Good first touch. See again in January.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Request contact' }).click();
   await page.getByLabel('Purpose').selectOption({ label: 'Arrange an assessment' });
-  await page.getByLabel('Message').fill('We watched your state league matches and would like to arrange an assessment.');
+  await page
+    .getByLabel('Message')
+    .fill('We watched your state league matches and would like to arrange an assessment.');
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByText(/request waiting for an answer/)).toBeVisible();
 
@@ -76,7 +81,10 @@ test('a scout is verified, then finds, saves, compares and contacts players', as
 
 test('basketball has its own filters, positions and profile fields', async ({ page }) => {
   await page.goto('/basketball');
-  await page.getByRole('link', { name: /Point guard/ }).first().click();
+  await page
+    .getByRole('link', { name: /Point guard/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/sport=basketball/);
   await expect(page.getByRole('link', { name: 'Zainab Sample-Lawal' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Goalkeeper' })).toHaveCount(0);

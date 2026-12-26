@@ -1,4 +1,10 @@
-import { AGE_BAND_LABELS, type AthleteProfileDto, COMPETITION_LEVEL_LABELS, SIDE_LABELS, type SportId } from '@unboxtalent/shared';
+import {
+  AGE_BAND_LABELS,
+  type AthleteProfileDto,
+  COMPETITION_LEVEL_LABELS,
+  SIDE_LABELS,
+  type SportId,
+} from '@unboxtalent/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { RecordBadge } from '@/components/ui/basics';
@@ -12,17 +18,42 @@ export function CompareTable({ profiles, sport }: { profiles: AthleteProfileDto[
   const football = sport === 'football';
   const rows: [string, (profile: AthleteProfileDto) => ReactNode][] = [
     ['Main position', (profile) => played(profile).primaryPosition?.name],
-    ['Other positions', (profile) => played(profile).secondaryPositions.map((position) => position.name).join(', ')],
+    [
+      'Other positions',
+      (profile) =>
+        played(profile)
+          .secondaryPositions.map((position) => position.name)
+          .join(', '),
+    ],
     ['Age group', (profile) => AGE_BAND_LABELS[profile.ageBand]],
     ['Location', (profile) => [profile.region, profile.country].filter(Boolean).join(', ')],
     ['Height', (profile) => played(profile).heightCm && `${played(profile).heightCm} cm`],
     football
-      ? ['Preferred foot', (profile) => played(profile).preferredFoot && SIDE_LABELS[played(profile).preferredFoot!]]
-      : ['Shooting hand', (profile) => played(profile).shootingHand && SIDE_LABELS[played(profile).shootingHand!]],
-    ...(football ? [] : [['Wingspan', (profile) => played(profile).wingspanCm && `${played(profile).wingspanCm} cm`] satisfies (typeof rows)[number]]),
-    ['Current team (verified)', (profile) => profile.currentTeams.find((team) => team.sport === sport)?.teamName],
+      ? [
+          'Preferred foot',
+          (profile) => played(profile).preferredFoot && SIDE_LABELS[played(profile).preferredFoot!],
+        ]
+      : [
+          'Shooting hand',
+          (profile) => played(profile).shootingHand && SIDE_LABELS[played(profile).shootingHand!],
+        ],
+    ...(football
+      ? []
+      : [
+          [
+            'Wingspan',
+            (profile) => played(profile).wingspanCm && `${played(profile).wingspanCm} cm`,
+          ] satisfies (typeof rows)[number],
+        ]),
+    [
+      'Current team (verified)',
+      (profile) => profile.currentTeams.find((team) => team.sport === sport)?.teamName,
+    ],
     ['Checked by our team', (profile) => verificationText(profile.verification).join(', ') || 'Nothing yet'],
-    ['Highlight videos', (profile) => profile.videos.filter((video) => video.sport === sport).length || 'None'],
+    [
+      'Highlight videos',
+      (profile) => profile.videos.filter((video) => video.sport === sport).length || 'None',
+    ],
     [
       'Season records',
       (profile) => {
@@ -43,7 +74,9 @@ export function CompareTable({ profiles, sport }: { profiles: AthleteProfileDto[
                     {entry.values.map((value) => (
                       <div key={value.key} className="contents">
                         <dt className="text-muted">{value.name}</dt>
-                        <dd className="text-right font-semibold tabular-nums">{formatStat(value.value, value.valueType)}</dd>
+                        <dd className="text-right font-semibold tabular-nums">
+                          {formatStat(value.value, value.valueType)}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -56,7 +89,12 @@ export function CompareTable({ profiles, sport }: { profiles: AthleteProfileDto[
     ],
   ];
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-white" tabIndex={0} role="region" aria-label="Player comparison">
+    <div
+      className="overflow-x-auto rounded-card border border-line bg-white"
+      tabIndex={0}
+      role="region"
+      aria-label="Player comparison"
+    >
       <table className="w-full text-left text-[0.95rem]">
         <caption className="sr-only">Players side by side</caption>
         <thead>
@@ -65,7 +103,10 @@ export function CompareTable({ profiles, sport }: { profiles: AthleteProfileDto[
             {profiles.map((profile) => (
               <th key={profile.publicId} scope="col" className="min-w-52 p-4 align-top">
                 <Portrait name={profile.displayName} url={profile.photoUrl} />
-                <Link href={`/athletes/${profile.publicId}?sport=${sport}`} className="mt-2 block text-lg hover:underline">
+                <Link
+                  href={`/athletes/${profile.publicId}?sport=${sport}`}
+                  className="mt-2 block text-lg hover:underline"
+                >
                   {profile.displayName}
                 </Link>
               </th>

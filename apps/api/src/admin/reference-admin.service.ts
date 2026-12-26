@@ -26,17 +26,25 @@ export class ReferenceAdminService {
       case 'regions':
         return this.prisma.region.findMany(args);
       case 'positions':
-        return this.prisma.position.findMany({ take: TAKE, orderBy: [{ sportId: 'desc' }, { sortOrder: 'asc' }] });
+        return this.prisma.position.findMany({
+          take: TAKE,
+          orderBy: [{ sportId: 'desc' }, { sortOrder: 'asc' }],
+        });
       case 'metrics':
-        return this.prisma.metricDefinition.findMany({ take: TAKE, orderBy: [{ sportId: 'desc' }, { sortOrder: 'asc' }] });
+        return this.prisma.metricDefinition.findMany({
+          take: TAKE,
+          orderBy: [{ sportId: 'desc' }, { sortOrder: 'asc' }],
+        });
       case 'competitions':
         return this.prisma.competition.findMany(args);
       case 'seasons':
-        return (await this.prisma.season.findMany({ take: TAKE, orderBy: { startDate: 'desc' } })).map((row) => ({
-          ...row,
-          startDate: row.startDate.toISOString().slice(0, 10),
-          endDate: row.endDate.toISOString().slice(0, 10),
-        }));
+        return (await this.prisma.season.findMany({ take: TAKE, orderBy: { startDate: 'desc' } })).map(
+          (row) => ({
+            ...row,
+            startDate: row.startDate.toISOString().slice(0, 10),
+            endDate: row.endDate.toISOString().slice(0, 10),
+          }),
+        );
       case 'teams':
         return this.prisma.team.findMany({ take: TAKE, orderBy: { createdAt: 'desc' } });
     }
@@ -45,7 +53,12 @@ export class ReferenceAdminService {
   async save(user: SessionUser, kind: ReferenceKind, id: string | null, input: unknown): Promise<void> {
     const body = parse(referenceSchemas[kind] as z.ZodType, input);
     const saved = await this.write(kind, id, body);
-    await this.audit.log({ actorId: user.id, action: `reference.${id ? 'update' : 'create'}`, entityType: kind, entityId: saved.id });
+    await this.audit.log({
+      actorId: user.id,
+      action: `reference.${id ? 'update' : 'create'}`,
+      entityType: kind,
+      entityId: saved.id,
+    });
   }
 
   private write(kind: ReferenceKind, id: string | null, body: unknown): Promise<{ id: string }> {
@@ -65,7 +78,9 @@ export class ReferenceAdminService {
       }
       case 'metrics': {
         const data = body as Input<'metrics'>;
-        return id ? prisma.metricDefinition.update({ where: { id }, data }) : prisma.metricDefinition.create({ data });
+        return id
+          ? prisma.metricDefinition.update({ where: { id }, data })
+          : prisma.metricDefinition.create({ data });
       }
       case 'competitions': {
         const data = body as Input<'competitions'>;
@@ -77,7 +92,10 @@ export class ReferenceAdminService {
         return id ? prisma.season.update({ where: { id }, data }) : prisma.season.create({ data });
       }
       case 'teams': {
-        const data = { ...(body as Input<'teams'>), normalizedName: normalizeName((body as Input<'teams'>).name) };
+        const data = {
+          ...(body as Input<'teams'>),
+          normalizedName: normalizeName((body as Input<'teams'>).name),
+        };
         return id ? prisma.team.update({ where: { id }, data }) : prisma.team.create({ data });
       }
     }

@@ -12,7 +12,9 @@ export default async function GuardianPrivacy({ params }: GuardianPage) {
     <div className="space-y-6">
       <PageTitle title="Consent and privacy" />
       <PrivacyCard athlete={athlete} athleteRef={athlete.publicId} />
-      {athlete.guardian && <PermissionsCard publicId={athlete.publicId} name={athlete.displayName} link={athlete.guardian} />}
+      {athlete.guardian && (
+        <PermissionsCard publicId={athlete.publicId} name={athlete.displayName} link={athlete.guardian} />
+      )}
     </div>
   );
 }

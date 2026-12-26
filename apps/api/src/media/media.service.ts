@@ -35,10 +35,13 @@ export class MediaService {
 
   async addVideo(user: SessionUser, ref: string, body: z.infer<typeof videoSchema>): Promise<void> {
     const athlete = await this.access.managed(user, ref);
-    if (!athlete.sports.some((entry) => entry.sportId === body.sport)) throw invalid('sport', 'Add this sport to your profile first.');
+    if (!athlete.sports.some((entry) => entry.sportId === body.sport))
+      throw invalid('sport', 'Add this sport to your profile first.');
     await this.assertRoom(athlete.id);
     const video = parseVideoUrl(body.url)!;
-    const duplicate = await this.prisma.mediaAsset.count({ where: { athleteId: athlete.id, provider: video.provider, providerVideoId: video.id } });
+    const duplicate = await this.prisma.mediaAsset.count({
+      where: { athleteId: athlete.id, provider: video.provider, providerVideoId: video.id },
+    });
     if (duplicate) throw invalid('url', 'You have already added this video.');
     const asset = await this.prisma.mediaAsset.create({
       data: {
@@ -57,10 +60,21 @@ export class MediaService {
         rightsVersion: CONSENT_VERSION,
       },
     });
-    await this.audit.log({ actorId: user.id, action: 'media.create', entityType: 'MediaAsset', entityId: asset.id, metadata: { type: 'VIDEO' } });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'media.create',
+      entityType: 'MediaAsset',
+      entityId: asset.id,
+      metadata: { type: 'VIDEO' },
+    });
   }
 
-  async addPhoto(user: SessionUser, ref: string, body: z.infer<typeof photoSchema>, file: Buffer): Promise<void> {
+  async addPhoto(
+    user: SessionUser,
+    ref: string,
+    body: z.infer<typeof photoSchema>,
+    file: Buffer,
+  ): Promise<void> {
     const athlete = await this.access.managed(user, ref);
     await this.assertRoom(athlete.id);
     const { full, thumb } = await this.processImage(file);
@@ -71,7 +85,9 @@ export class MediaService {
     const replaced =
       body.purpose === 'PROFILE_PHOTO'
         ? // The approved photo stays up until its replacement has been reviewed.
-          await this.prisma.mediaAsset.findMany({ where: { athleteId: athlete.id, purpose: 'PROFILE_PHOTO', moderation: { not: 'APPROVED' } } })
+          await this.prisma.mediaAsset.findMany({
+            where: { athleteId: athlete.id, purpose: 'PROFILE_PHOTO', moderation: { not: 'APPROVED' } },
+          })
         : [];
     const asset = await this.prisma.mediaAsset.create({
       data: {
@@ -89,15 +105,26 @@ export class MediaService {
       },
     });
     for (const old of replaced) await this.erase(old);
-    await this.audit.log({ actorId: user.id, action: 'media.create', entityType: 'MediaAsset', entityId: asset.id, metadata: { type: 'PHOTO' } });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'media.create',
+      entityType: 'MediaAsset',
+      entityId: asset.id,
+      metadata: { type: 'PHOTO' },
+    });
   }
 
   /** Private documents for reviewers. They are never attached to a profile. */
-  async addEvidence(user: SessionUser, file: Buffer, originalName: string): Promise<{ id: string; name: string }> {
+  async addEvidence(
+    user: SessionUser,
+    file: Buffer,
+    originalName: string,
+  ): Promise<{ id: string; name: string }> {
     const pending = await this.prisma.mediaAsset.count({ where: { ownerId: user.id, purpose: 'EVIDENCE' } });
     if (pending >= 100) throw conflict('You have reached the limit for documents. Contact support.');
     const type = await fileTypeFromBuffer(file);
-    if (!type || !(DOCUMENT_MIME_TYPES as readonly string[]).includes(type.mime)) throw badFile('Upload a PDF, JPEG, PNG or WebP file.');
+    if (!type || !(DOCUMENT_MIME_TYPES as readonly string[]).includes(type.mime))
+      throw badFile('Upload a PDF, JPEG, PNG or WebP file.');
     const image = type.mime !== 'application/pdf';
     const body = image ? (await this.processImage(file, 2400)).full : file;
     const mimeType = image ? 'image/webp' : type.mime;
@@ -105,7 +132,15 @@ export class MediaService {
     await this.storage.put(storageKey, body, mimeType);
     const fileName = originalName.replace(/[^\p{L}\p{N}._ -]/gu, '').slice(0, 100) || 'document';
     const asset = await this.prisma.mediaAsset.create({
-      data: { ownerId: user.id, type: 'DOCUMENT', purpose: 'EVIDENCE', storageKey, mimeType, sizeBytes: body.length, fileName },
+      data: {
+        ownerId: user.id,
+        type: 'DOCUMENT',
+        purpose: 'EVIDENCE',
+        storageKey,
+        mimeType,
+        sizeBytes: body.length,
+        fileName,
+      },
     });
     return { id: asset.id, name: fileName };
   }
@@ -113,14 +148,24 @@ export class MediaService {
   async remove(user: SessionUser, id: string): Promise<void> {
     const asset = await this.prisma.mediaAsset.findUnique({
       where: { id },
-      include: { athlete: { select: { publicId: true, userId: true } }, evidenceFor: { select: { caseId: true }, take: 1 } },
+      include: {
+        athlete: { select: { publicId: true, userId: true } },
+        evidenceFor: { select: { caseId: true }, take: 1 },
+      },
     });
     if (!asset) throw notFound('That item');
-    if (asset.athlete) await this.access.managed(user, asset.athlete.userId === user.id ? 'me' : asset.athlete.publicId);
+    if (asset.athlete)
+      await this.access.managed(user, asset.athlete.userId === user.id ? 'me' : asset.athlete.publicId);
     else if (asset.ownerId !== user.id) throw notFound('That item');
-    if (asset.evidenceFor.length) throw conflict('This document is part of a verification request, so it cannot be deleted here.');
+    if (asset.evidenceFor.length)
+      throw conflict('This document is part of a verification request, so it cannot be deleted here.');
     await this.erase(asset);
-    await this.audit.log({ actorId: user.id, action: 'media.delete', entityType: 'MediaAsset', entityId: id });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'media.delete',
+      entityType: 'MediaAsset',
+      entityId: id,
+    });
   }
 
   async erase(asset: Pick<MediaAsset, 'id' | 'storageKey' | 'thumbKey'>): Promise<void> {
@@ -136,7 +181,10 @@ export class MediaService {
       title: asset.title,
       url: asset.storageKey ? await this.storage.url(asset.storageKey) : null,
       thumbUrl: asset.thumbKey ? await this.storage.url(asset.thumbKey) : null,
-      video: asset.provider && asset.providerVideoId ? { provider: asset.provider, id: asset.providerVideoId } : null,
+      video:
+        asset.provider && asset.providerVideoId
+          ? { provider: asset.provider, id: asset.providerVideoId }
+          : null,
       moderation: asset.moderation,
       moderationReason: asset.moderationReason,
       createdAt: asset.createdAt.toISOString(),
@@ -145,18 +193,28 @@ export class MediaService {
 
   private async assertRoom(athleteId: string): Promise<void> {
     const count = await this.prisma.mediaAsset.count({ where: { athleteId } });
-    if (count >= MAX_ITEMS) throw conflict(`You can keep up to ${MAX_ITEMS} photos and videos. Delete some first.`);
+    if (count >= MAX_ITEMS)
+      throw conflict(`You can keep up to ${MAX_ITEMS} photos and videos. Delete some first.`);
   }
 
   /** Re-encodes the picture, which removes location and camera details and anything hidden in the file. */
   private async processImage(file: Buffer, size = 1280): Promise<{ full: Buffer; thumb: Buffer }> {
     const type = await fileTypeFromBuffer(file);
-    if (!type || !(IMAGE_MIME_TYPES as readonly string[]).includes(type.mime)) throw badFile('Upload a JPEG, PNG or WebP picture.');
+    if (!type || !(IMAGE_MIME_TYPES as readonly string[]).includes(type.mime))
+      throw badFile('Upload a JPEG, PNG or WebP picture.');
     try {
       const image = sharp(file, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).rotate();
       const [full, thumb] = await Promise.all([
-        image.clone().resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
-        image.clone().resize({ width: 480, height: 480, fit: 'cover', position: 'attention' }).webp({ quality: 72 }).toBuffer(),
+        image
+          .clone()
+          .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer(),
+        image
+          .clone()
+          .resize({ width: 480, height: 480, fit: 'cover', position: 'attention' })
+          .webp({ quality: 72 })
+          .toBuffer(),
       ]);
       return { full, thumb };
     } catch {

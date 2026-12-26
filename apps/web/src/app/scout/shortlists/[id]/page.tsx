@@ -29,7 +29,9 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
       </PageTitle>
       {list.unavailable > 0 && (
         <div className="mb-5">
-          <Alert title={`${plural(list.unavailable, 'saved player')} not shown`}>Their profile has been hidden since you saved it. It comes back here if they publish again.</Alert>
+          <Alert title={`${plural(list.unavailable, 'saved player')} not shown`}>
+            Their profile has been hidden since you saved it. It comes back here if they publish again.
+          </Alert>
         </div>
       )}
       {list.items.length ? (
@@ -39,7 +41,14 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
               <AthleteCard athlete={athlete}>
                 {note && <p className="w-full wrap-break-word">{note}</p>}
                 <CompareToggle sport={athlete.sport} publicId={athlete.publicId} name={athlete.displayName} />
-                <ActionButton method="DELETE" variant="ghost" size="sm" path={`/shortlists/${list.id}/athletes/${athlete.publicId}`} success="Removed from the shortlist" aria-label={`Remove ${athlete.displayName}`}>
+                <ActionButton
+                  method="DELETE"
+                  variant="ghost"
+                  size="sm"
+                  path={`/shortlists/${list.id}/athletes/${athlete.publicId}`}
+                  success="Removed from the shortlist"
+                  aria-label={`Remove ${athlete.displayName}`}
+                >
                   Remove
                 </ActionButton>
               </AthleteCard>
@@ -47,7 +56,10 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
           ))}
         </CardGrid>
       ) : (
-        <Empty title="Nobody here yet" action={<ButtonLink href="/scout/discover">Find players</ButtonLink>} />
+        <Empty
+          title="Nobody here yet"
+          action={<ButtonLink href="/scout/discover">Find players</ButtonLink>}
+        />
       )}
       {sports.map((sport) => (
         <CompareBar key={sport} sport={sport} />

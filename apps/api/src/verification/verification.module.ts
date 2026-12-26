@@ -16,11 +16,19 @@ export class VerificationController {
   @Post()
   @HttpCode(201)
   @Limit(30, 60)
-  async submit(@CurrentUser() user: SessionUser, @Param('ref') ref: string, @ZBody(submitVerificationSchema) body: z.infer<typeof submitVerificationSchema>) {
+  async submit(
+    @CurrentUser() user: SessionUser,
+    @Param('ref') ref: string,
+    @ZBody(submitVerificationSchema) body: z.infer<typeof submitVerificationSchema>,
+  ) {
     await this.verification.submitForAthlete(user, ref, body);
     return { ok: true };
   }
 }
 
-@Module({ controllers: [VerificationController], providers: [VerificationService], exports: [VerificationService] })
+@Module({
+  controllers: [VerificationController],
+  providers: [VerificationService],
+  exports: [VerificationService],
+})
 export class VerificationModule {}

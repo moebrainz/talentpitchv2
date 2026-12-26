@@ -5,7 +5,8 @@ import { formatRange, formatStat } from '@/lib/format';
 import { loadManaged, type Managed } from './athlete-sections';
 import { AchievementDialog, CareerDialog, DeleteRecord, StatisticsDialog } from './record-forms';
 
-const State = ({ status }: { status: Parameters<typeof VerificationBadge>[0]['status'] }) => (status === 'NOT_SUBMITTED' ? <Badge>Self-reported</Badge> : <VerificationBadge status={status} />);
+const State = ({ status }: { status: Parameters<typeof VerificationBadge>[0]['status'] }) =>
+  status === 'NOT_SUBMITTED' ? <Badge>Self-reported</Badge> : <VerificationBadge status={status} />;
 
 export async function CareerSection({ athleteRef }: Managed) {
   const [athlete, reference] = await Promise.all([loadManaged(athleteRef), getReference()]);
@@ -13,7 +14,10 @@ export async function CareerSection({ athleteRef }: Managed) {
   const several = athlete.sports.length > 1;
   return (
     <div className="space-y-6">
-      <PageTitle title="Career and teams" action={<CareerDialog {...shared} countries={reference.countries} />}>
+      <PageTitle
+        title="Career and teams"
+        action={<CareerDialog {...shared} countries={reference.countries} />}
+      >
         Where you have played, newest first.
       </PageTitle>
       {athlete.career.length ? (
@@ -24,7 +28,16 @@ export async function CareerSection({ athleteRef }: Managed) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg">{entry.teamName}</h2>
-                    <p className="text-muted">{[several && SPORT_LABELS[entry.sport], TEAM_TYPE_LABELS[entry.teamType], entry.role, formatRange(entry.startDate, entry.endDate)].filter(Boolean).join(', ')}</p>
+                    <p className="text-muted">
+                      {[
+                        several && SPORT_LABELS[entry.sport],
+                        TEAM_TYPE_LABELS[entry.teamType],
+                        entry.role,
+                        formatRange(entry.startDate, entry.endDate),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
                   </div>
                   <State status={entry.verification} />
                 </div>
@@ -51,13 +64,18 @@ export async function CareerSection({ athleteRef }: Managed) {
                       <h3 className="text-lg">
                         {entry.title}, {entry.year}
                       </h3>
-                      <p className="text-muted">{[entry.issuer, entry.description].filter(Boolean).join('. ')}</p>
+                      <p className="text-muted">
+                        {[entry.issuer, entry.description].filter(Boolean).join('. ')}
+                      </p>
                     </div>
                     <State status={entry.verification} />
                   </div>
                   <div className="mt-3 flex gap-2">
                     <AchievementDialog {...shared} entry={entry} />
-                    <DeleteRecord path={`/athletes/${athleteRef}/achievements/${entry.id}`} what="achievement" />
+                    <DeleteRecord
+                      path={`/athletes/${athleteRef}/achievements/${entry.id}`}
+                      what="achievement"
+                    />
                   </div>
                 </Card>
               </li>
@@ -90,7 +108,8 @@ export async function StatisticsSection({ athleteRef }: Managed) {
                       {entry.competition}, {entry.season}
                     </h2>
                     <p className="text-muted">
-                      {SPORT_LABELS[entry.sport]}, {entry.teamName}. Source: {STAT_SOURCE_LABELS[entry.sourceType].toLowerCase()}
+                      {SPORT_LABELS[entry.sport]}, {entry.teamName}. Source:{' '}
+                      {STAT_SOURCE_LABELS[entry.sourceType].toLowerCase()}
                     </p>
                   </div>
                   <State status={entry.verification} />
@@ -99,21 +118,28 @@ export async function StatisticsSection({ athleteRef }: Managed) {
                   {entry.values.map((value) => (
                     <div key={value.key}>
                       <dt className="text-sm text-muted">{value.name}</dt>
-                      <dd className="text-xl font-bold tabular-nums">{formatStat(value.value, value.valueType)}</dd>
+                      <dd className="text-xl font-bold tabular-nums">
+                        {formatStat(value.value, value.valueType)}
+                      </dd>
                     </div>
                   ))}
                 </dl>
                 {entry.context && <p className="mt-3">{entry.context}</p>}
                 <div className="mt-3 flex gap-2">
                   <StatisticsDialog {...shared} entry={entry} />
-                  <DeleteRecord path={`/athletes/${athleteRef}/statistics/${entry.id}`} what="season record" />
+                  <DeleteRecord
+                    path={`/athletes/${athleteRef}/statistics/${entry.id}`}
+                    what="season record"
+                  />
                 </div>
               </Card>
             </li>
           ))}
         </ul>
       ) : (
-        <Empty title="No statistics yet">Start with appearances from your last season. You do not need every figure.</Empty>
+        <Empty title="No statistics yet">
+          Start with appearances from your last season. You do not need every figure.
+        </Empty>
       )}
     </div>
   );

@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Header, Module, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Module,
+  Param,
+  ParseEnumPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   adminAthleteQuery,
@@ -36,7 +49,8 @@ import { ReferenceAdminService } from './reference-admin.service.js';
 
 const OK = { ok: true } as const;
 const Uuid = () => Param('id', ParseUUIDPipe);
-const Kind = () => Param('kind', new ParseEnumPipe(Object.fromEntries(REFERENCE_KINDS.map((kind) => [kind, kind]))));
+const Kind = () =>
+  Param('kind', new ParseEnumPipe(Object.fromEntries(REFERENCE_KINDS.map((kind) => [kind, kind]))));
 const period = (days: string | undefined) => (days === '7' ? 7 : days === '90' ? 90 : 30);
 
 /** The class-level rule covers anything an administrator of any kind may see. Each route narrows it. */
@@ -66,14 +80,22 @@ export class AdminController {
 
   @Patch('users/:id/status')
   @Permissions('MODERATION')
-  async userStatus(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(userStatusSchema) body: z.infer<typeof userStatusSchema>) {
+  async userStatus(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(userStatusSchema) body: z.infer<typeof userStatusSchema>,
+  ) {
     await this.admin.setUserStatus(user, id, body);
     return OK;
   }
 
   @Put('users/:id/permissions')
   @Permissions('SUPER')
-  async userPermissions(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(adminPermissionsSchema) body: z.infer<typeof adminPermissionsSchema>) {
+  async userPermissions(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(adminPermissionsSchema) body: z.infer<typeof adminPermissionsSchema>,
+  ) {
     await this.admin.setPermissions(user, id, body);
     return OK;
   }
@@ -91,14 +113,22 @@ export class AdminController {
 
   @Post('athletes/:publicId/actions')
   @Permissions('MODERATION')
-  async athleteAction(@CurrentUser() user: SessionUser, @Param('publicId') publicId: string, @ZBody(athleteAdminSchema) body: z.infer<typeof athleteAdminSchema>) {
+  async athleteAction(
+    @CurrentUser() user: SessionUser,
+    @Param('publicId') publicId: string,
+    @ZBody(athleteAdminSchema) body: z.infer<typeof athleteAdminSchema>,
+  ) {
     await this.admin.athleteAction(user, publicId, body);
     return OK;
   }
 
   @Put('athletes/:publicId/birth-date')
   @Permissions('VERIFICATION')
-  async birthDate(@CurrentUser() user: SessionUser, @Param('publicId') publicId: string, @ZBody(correctBirthDateSchema) body: z.infer<typeof correctBirthDateSchema>) {
+  async birthDate(
+    @CurrentUser() user: SessionUser,
+    @Param('publicId') publicId: string,
+    @ZBody(correctBirthDateSchema) body: z.infer<typeof correctBirthDateSchema>,
+  ) {
     await this.admin.correctBirthDate(user, publicId, body);
     return OK;
   }
@@ -117,7 +147,11 @@ export class AdminController {
 
   @Patch('verifications/:id')
   @Permissions('VERIFICATION')
-  async decide(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(reviewDecisionSchema) body: z.infer<typeof reviewDecisionSchema>) {
+  async decide(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(reviewDecisionSchema) body: z.infer<typeof reviewDecisionSchema>,
+  ) {
     await this.verification.decide(user, id, body);
     return OK;
   }
@@ -130,7 +164,11 @@ export class AdminController {
 
   @Patch('media/:id')
   @Permissions('MODERATION')
-  async moderate(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(mediaModerationSchema) body: z.infer<typeof mediaModerationSchema>) {
+  async moderate(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(mediaModerationSchema) body: z.infer<typeof mediaModerationSchema>,
+  ) {
     await this.admin.moderate(user, id, body);
     return OK;
   }
@@ -143,7 +181,11 @@ export class AdminController {
 
   @Patch('reports/:id')
   @Permissions('MODERATION')
-  async report(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(reportUpdateSchema) body: z.infer<typeof reportUpdateSchema>) {
+  async report(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(reportUpdateSchema) body: z.infer<typeof reportUpdateSchema>,
+  ) {
     await this.reports.update(user, id, body);
     return OK;
   }
@@ -162,14 +204,23 @@ export class AdminController {
 
   @Post('reference/:kind')
   @Permissions('SUPPORT')
-  async referenceCreate(@CurrentUser() user: SessionUser, @Kind() kind: ReferenceKind, @Body() body: unknown) {
+  async referenceCreate(
+    @CurrentUser() user: SessionUser,
+    @Kind() kind: ReferenceKind,
+    @Body() body: unknown,
+  ) {
     await this.reference.save(user, kind, null, body);
     return OK;
   }
 
   @Put('reference/:kind/:id')
   @Permissions('SUPPORT')
-  async referenceUpdate(@CurrentUser() user: SessionUser, @Kind() kind: ReferenceKind, @Uuid() id: string, @Body() body: unknown) {
+  async referenceUpdate(
+    @CurrentUser() user: SessionUser,
+    @Kind() kind: ReferenceKind,
+    @Uuid() id: string,
+    @Body() body: unknown,
+  ) {
     await this.reference.save(user, kind, id, body);
     return OK;
   }
@@ -201,7 +252,10 @@ export class AdminController {
 
   @Put('settings')
   @Permissions('SUPER')
-  async saveSettings(@CurrentUser() user: SessionUser, @ZBody(settingsSchema) body: z.infer<typeof settingsSchema>) {
+  async saveSettings(
+    @CurrentUser() user: SessionUser,
+    @ZBody(settingsSchema) body: z.infer<typeof settingsSchema>,
+  ) {
     await this.admin.saveSettings(user, body);
     return OK;
   }

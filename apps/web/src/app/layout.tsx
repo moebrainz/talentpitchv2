@@ -8,7 +8,8 @@ import { getMe, getReference } from '@/lib/api-server';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
   title: { default: 'unboxtalent: African football and basketball talent', template: '%s | unboxtalent' },
-  description: 'Structured, evidence-backed football and basketball profiles for African athletes, open to verified scouts.',
+  description:
+    'Structured, evidence-backed football and basketball profiles for African athletes, open to verified scouts.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };
 
@@ -18,7 +19,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en-NG">
       <body className="flex min-h-dvh flex-col">
-        {reference?.announcement && <p className="bg-court-100 px-4 py-2 text-center font-medium text-ink">{reference.announcement}</p>}
+        {reference?.announcement && (
+          <p className="bg-court-100 px-4 py-2 text-center font-medium text-ink">{reference.announcement}</p>
+        )}
         <Header me={me} />
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}

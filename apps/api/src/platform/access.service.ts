@@ -43,7 +43,8 @@ export class AccessService {
 
   /** Scout access needs a current identity check and a verified organisation. */
   async scoutAccess(user: SessionUser): Promise<ScoutAccess | undefined> {
-    if (user.status !== 'ACTIVE' || user.deletionRequestedAt || !user.roles.includes('SCOUT')) return undefined;
+    if (user.status !== 'ACTIVE' || user.deletionRequestedAt || !user.roles.includes('SCOUT'))
+      return undefined;
     const profile = await this.prisma.scoutProfile.findFirst({
       where: {
         userId: user.id,
@@ -54,14 +55,21 @@ export class AccessService {
       select: { id: true, organisationId: true, organisation: { select: { name: true } } },
     });
     return profile
-      ? { id: profile.id, organisationId: profile.organisationId, organisationName: profile.organisation.name }
+      ? {
+          id: profile.id,
+          organisationId: profile.organisationId,
+          organisationName: profile.organisation.name,
+        }
       : undefined;
   }
 
   async requireScout(user: SessionUser): Promise<ScoutAccess> {
     const scout = await this.scoutAccess(user);
     if (!scout) {
-      throw forbidden('This opens once your identity and organisation have been verified.', 'SCOUT_NOT_VERIFIED');
+      throw forbidden(
+        'This opens once your identity and organisation have been verified.',
+        'SCOUT_NOT_VERIFIED',
+      );
     }
     return scout;
   }

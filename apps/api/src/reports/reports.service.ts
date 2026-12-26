@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminReportDto, adminReportQuery, Paged, reportSchema, reportUpdateSchema } from '@unboxtalent/shared';
+import type {
+  AdminReportDto,
+  adminReportQuery,
+  Paged,
+  reportSchema,
+  reportUpdateSchema,
+} from '@unboxtalent/shared';
 import type { z } from 'zod';
 import { conflict, invalid, notFound } from '../common/errors.js';
 import { paged, skipTake } from '../common/util.js';
@@ -34,9 +40,18 @@ export class ReportsService {
       data.subjectUserId = user?.id;
     } else if (body.subjectType === 'ATHLETE') {
       const athlete = await this.prisma.athlete.findFirst({
-        where: { AND: [{ publicId: body.subjectId ?? '' }, await this.access.visibleTo(await this.access.viewer(user))] },
+        where: {
+          AND: [
+            { publicId: body.subjectId ?? '' },
+            await this.access.visibleTo(await this.access.viewer(user)),
+          ],
+        },
       });
-      if (!athlete) throw invalid('subjectId', 'We could not find that profile. Check the ID, or describe it below and choose “Something else”.');
+      if (!athlete)
+        throw invalid(
+          'subjectId',
+          'We could not find that profile. Check the ID, or describe it below and choose “Something else”.',
+        );
       Object.assign(data, { athleteId: athlete.id, subjectUserId: athlete.userId });
     } else if (body.subjectType === 'SCOUT') {
       const scout = await this.prisma.scoutProfile.findUnique({ where: { publicId: body.subjectId ?? '' } });
@@ -46,11 +61,20 @@ export class ReportsService {
       throw invalid('subjectType', 'Report this from the page it appears on.');
     }
     const report = await this.prisma.report.create({ data });
-    await this.audit.log({ actorId: user?.id ?? null, action: 'report.create', entityType: 'Report', entityId: report.id, metadata: { category: body.category } });
+    await this.audit.log({
+      actorId: user?.id ?? null,
+      action: 'report.create',
+      entityType: 'Report',
+      entityId: report.id,
+      metadata: { category: body.category },
+    });
   }
 
   async list(query: z.infer<typeof adminReportQuery>): Promise<Paged<AdminReportDto>> {
-    const where: Prisma.ReportWhereInput = { status: query.status ?? { in: ['OPEN', 'IN_REVIEW'] }, category: query.category };
+    const where: Prisma.ReportWhereInput = {
+      status: query.status ?? { in: ['OPEN', 'IN_REVIEW'] },
+      category: query.category,
+    };
     const [rows, total] = await Promise.all([
       this.prisma.report.findMany({
         where,
@@ -87,7 +111,8 @@ export class ReportsService {
   async update(moderator: SessionUser, id: string, body: z.infer<typeof reportUpdateSchema>): Promise<void> {
     const row = await this.prisma.report.findUnique({ where: { id } });
     if (!row) throw notFound('That report');
-    if (row.subjectUserId === moderator.id && row.reporterId !== moderator.id) throw conflict('You cannot handle a report about yourself.');
+    if (row.subjectUserId === moderator.id && row.reporterId !== moderator.id)
+      throw conflict('You cannot handle a report about yourself.');
     const closed = body.status === 'RESOLVED' || body.status === 'DISMISSED';
     await this.prisma.$transaction(async (tx) => {
       await tx.report.update({
@@ -99,14 +124,25 @@ export class ReportsService {
           ...((body.assignToMe || !row.assigneeId) && { assigneeId: moderator.id }),
         },
       });
-      await this.audit.log({ actorId: moderator.id, action: 'report.update', entityType: 'Report', entityId: id, metadata: { from: row.status, to: body.status, reason: body.note } }, tx);
+      await this.audit.log(
+        {
+          actorId: moderator.id,
+          action: 'report.update',
+          entityType: 'Report',
+          entityId: id,
+          metadata: { from: row.status, to: body.status, reason: body.note },
+        },
+        tx,
+      );
       if (closed && row.reporterId) {
         const appeal = row.category === 'APPEAL';
         await this.notifications.notify(
           row.reporterId,
           {
             title: appeal ? 'Your appeal has been decided' : 'We have reviewed your report',
-            body: appeal ? body.note! : 'Thank you. We looked into it and acted where our policies required it. We cannot share details about other people.',
+            body: appeal
+              ? body.note!
+              : 'Thank you. We looked into it and acted where our policies required it. We cannot share details about other people.',
             href: '/account',
           },
           tx,

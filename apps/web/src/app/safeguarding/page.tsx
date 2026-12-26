@@ -8,14 +8,24 @@ export const metadata: Metadata = { title: 'Safeguarding' };
 export default async function Safeguarding() {
   const { minimumAge, adultAge } = (await getReference()).policy;
   return (
-    <Article draft title="How we protect young players" intro="Children’s safety comes before anyone’s chance to be scouted.">
+    <Article
+      draft
+      title="How we protect young players"
+      intro="Children’s safety comes before anyone’s chance to be scouted."
+    >
       <h2>For players under {adultAge}</h2>
       <ul>
         <li>You must be at least {minimumAge} to have a profile.</li>
         <li>A parent or guardian must agree before anyone can see it.</li>
         <li>It is open to verified scouts only, unless your guardian also allows the public to see it.</li>
-        <li>We show an age group, never your age or date of birth. Your town and school are never shown to anyone else.</li>
-        <li>Scouts cannot contact you. Their request goes to your guardian, and only your guardian’s email can be shared.</li>
+        <li>
+          We show an age group, never your age or date of birth. Your town and school are never shown to
+          anyone else.
+        </li>
+        <li>
+          Scouts cannot contact you. Their request goes to your guardian, and only your guardian’s email can
+          be shared.
+        </li>
       </ul>
       <h2>For scouts</h2>
       <ul>
@@ -37,7 +47,8 @@ export default async function Safeguarding() {
       <p>If someone is in immediate danger, call the emergency services first. In Nigeria, dial 112.</p>
       <ContactLine kind="SAFEGUARDING" />
       <p>
-        You do not need an account to <Link href="/report">report a concern</Link>. Reports about a child’s safety are handled before all others.
+        You do not need an account to <Link href="/report">report a concern</Link>. Reports about a child’s
+        safety are handled before all others.
       </p>
     </Article>
   );

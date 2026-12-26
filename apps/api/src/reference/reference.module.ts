@@ -32,17 +32,33 @@ export class ReferenceService {
     return {
       // Nigeria comes first because it is the launch market.
       countries: countries
-        .map(({ id, name, code, regions }) => ({ id, name, code, regions: regions.map((region) => ({ id: region.id, name: region.name })) }))
+        .map(({ id, name, code, regions }) => ({
+          id,
+          name,
+          code,
+          regions: regions.map((region) => ({ id: region.id, name: region.name })),
+        }))
         .sort((a, b) => Number(b.code === 'NG') - Number(a.code === 'NG')),
       sports: sports.map((sport) => ({
         id: sport.id as SportId,
         name: sport.name,
         positions: sport.positions.map(toPosition),
-        metrics: sport.metrics.map(({ id, key, name, shortLabel, valueType, maxValue }) => ({ id, key, name, shortLabel, valueType, maxValue })),
+        metrics: sport.metrics.map(({ id, key, name, shortLabel, valueType, maxValue }) => ({
+          id,
+          key,
+          name,
+          shortLabel,
+          valueType,
+          maxValue,
+        })),
         competitions: sport.competitions.map(({ id, name, level }) => ({ id, name, level })),
       })),
       seasons: seasons.map(({ id, name }) => ({ id, name })),
-      policy: { minimumAge: policy.minimumAge, adultAge: policy.adultAge, allowMultipleSports: policy.allowMultipleSports },
+      policy: {
+        minimumAge: policy.minimumAge,
+        adultAge: policy.adultAge,
+        allowMultipleSports: policy.allowMultipleSports,
+      },
       announcement: policy.announcement,
     };
   }

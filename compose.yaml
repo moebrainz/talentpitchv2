@@ -1,0 +1,21 @@
+# Local development only: a database and a mailbox that catches every email.
+# The apps themselves run with `pnpm dev`. Mailbox: http://localhost:8025
+name: unboxtalent-dev
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: unboxtalent
+      POSTGRES_PASSWORD: unboxtalent
+      POSTGRES_DB: unboxtalent
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'unboxtalent']
+      interval: 5s
+      retries: 10
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+volumes:
+  postgres:

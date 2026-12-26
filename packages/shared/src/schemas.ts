@@ -26,15 +26,15 @@ const isoDate = z
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
   }, 'Enter a real date');
-const pastDate = isoDate.refine((value) => new Date(`${value}T00:00:00Z`) <= new Date(), 'The date cannot be in the future');
+const pastDate = isoDate.refine(
+  (value) => new Date(`${value}T00:00:00Z`) <= new Date(),
+  'The date cannot be in the future',
+);
 const id = z.uuid('Choose an option');
 const httpUrl = z
   .url({ protocol: /^https?$/, message: 'Enter a full web address, starting with https://' })
   .max(500);
-const password = z
-  .string()
-  .min(10, 'Use at least 10 characters')
-  .max(128, 'Use 128 characters or fewer');
+const password = z.string().min(10, 'Use at least 10 characters').max(128, 'Use 128 characters or fewer');
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address').max(254));
 const bool = z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]);
 const mustAgree = (message: string) => z.literal(true, { error: message });
@@ -83,7 +83,9 @@ export const privacySchema = z.object({
   visibility: z.enum(c.VISIBILITIES),
   hiddenFields: z.array(z.enum(c.HIDEABLE_FIELDS)).max(c.HIDEABLE_FIELDS.length),
 });
-const height = optional(z.coerce.number().int().min(100, 'Enter height in centimetres').max(250, 'Enter height in centimetres'));
+const height = optional(
+  z.coerce.number().int().min(100, 'Enter height in centimetres').max(250, 'Enter height in centimetres'),
+);
 const positions = {
   primaryPositionId: id,
   secondaryPositionIds: z.array(id).max(3, 'Choose up to 3 other positions').default([]),
@@ -93,14 +95,24 @@ const distinctPositions = (value: { primaryPositionId: string; secondaryPosition
   new Set(value.secondaryPositionIds).size === value.secondaryPositionIds.length;
 const distinctMessage = { message: 'Each position can only be chosen once', path: ['secondaryPositionIds'] };
 export const footballProfileSchema = z
-  .strictObject({ ...positions, preferredFoot: z.enum(c.FEET, { error: 'Choose a preferred foot' }), heightCm: height })
+  .strictObject({
+    ...positions,
+    preferredFoot: z.enum(c.FEET, { error: 'Choose a preferred foot' }),
+    heightCm: height,
+  })
   .refine(distinctPositions, distinctMessage);
 export const basketballProfileSchema = z
   .strictObject({
     ...positions,
     shootingHand: optional(z.enum(c.HANDS)),
     heightCm: height,
-    wingspanCm: optional(z.coerce.number().int().min(100, 'Enter wingspan in centimetres').max(270, 'Enter wingspan in centimetres')),
+    wingspanCm: optional(
+      z.coerce
+        .number()
+        .int()
+        .min(100, 'Enter wingspan in centimetres')
+        .max(270, 'Enter wingspan in centimetres'),
+    ),
   })
   .refine(distinctPositions, distinctMessage);
 
@@ -129,13 +141,19 @@ export const statisticsSchema = z.object({
   sourceType: z.enum(c.STAT_SOURCES),
   sourceReference: optional(text(1, 300, 'Source')),
   context: optional(publicText(1, 300, 'Notes')),
-  values: z.record(z.string().max(40), z.coerce.number().min(0)).refine((v) => Object.keys(v).length > 0, 'Enter at least one figure'),
+  values: z
+    .record(z.string().max(40), z.coerce.number().min(0))
+    .refine((v) => Object.keys(v).length > 0, 'Enter at least one figure'),
 });
 export const achievementSchema = z.object({
   sport: sportSchema,
   title: publicText(2, 120, 'Title'),
   issuer: optional(publicText(1, 120, 'Awarded by')),
-  year: z.coerce.number().int().min(1970).max(new Date().getUTCFullYear() + 1),
+  year: z.coerce
+    .number()
+    .int()
+    .min(1970)
+    .max(new Date().getUTCFullYear() + 1),
   description: optional(publicText(1, 300, 'Description')),
 });
 
@@ -189,7 +207,10 @@ export const submitVerificationSchema = z
     evidenceUrl: optional(httpUrl),
     evidenceIds: z.array(id).max(5).default([]),
   })
-  .refine((v) => v.type === 'ATHLETE_IDENTITY' || v.subjectId, { message: 'Choose the record to verify', path: ['subjectId'] })
+  .refine((v) => v.type === 'ATHLETE_IDENTITY' || v.subjectId, {
+    message: 'Choose the record to verify',
+    path: ['subjectId'],
+  })
   .refine((v) => v.evidenceUrl || v.evidenceIds.length > 0, {
     message: 'Add a document or a link that supports your claim',
     path: ['evidenceIds'],
@@ -206,7 +227,10 @@ export const reviewDecisionSchema = z
     note: optional(text(1, 1000, 'Note')),
     internalNote: optional(text(1, 2000, 'Internal note')),
   })
-  .refine((v) => v.decision === 'START_REVIEW' || v.reasonCode, { message: 'Choose a reason', path: ['reasonCode'] })
+  .refine((v) => v.decision === 'START_REVIEW' || v.reasonCode, {
+    message: 'Choose a reason',
+    path: ['reasonCode'],
+  })
   .refine((v) => !['REJECT', 'REQUEST_INFO'].includes(v.decision) || v.note, {
     message: 'Explain what the person needs to know or do',
     path: ['note'],
@@ -232,7 +256,8 @@ const csv = <T extends z.ZodType>(item: T) =>
     if (value === undefined || value === '') return undefined;
     return Array.isArray(value) ? value : String(value).split(',').filter(Boolean);
   }, z.array(item).max(20).optional());
-const blank = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+const blank = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 export const publicSearchSchema = z.object({
   sport: blank(sportSchema).transform((value) => value ?? c.DEFAULT_SPORT),
@@ -375,7 +400,10 @@ export const settingsSchema = z
     deletionGraceDays: z.coerce.number().int().min(0).max(90),
     announcement: z.string().trim().max(200),
   })
-  .refine((v) => v.minimumAge < v.adultAge, { message: 'Must be lower than the adult age', path: ['minimumAge'] });
+  .refine((v) => v.minimumAge < v.adultAge, {
+    message: 'Must be lower than the adult age',
+    path: ['minimumAge'],
+  });
 export type PlatformSettings = z.infer<typeof settingsSchema>;
 /** Placeholder policy values. They need sign-off from qualified privacy and safeguarding reviewers. */
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -390,10 +418,26 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
 
 const name = text(1, 120, 'Name');
 const active = z.boolean().default(true);
-export const REFERENCE_KINDS = ['countries', 'regions', 'positions', 'metrics', 'competitions', 'seasons', 'teams'] as const;
+export const REFERENCE_KINDS = [
+  'countries',
+  'regions',
+  'positions',
+  'metrics',
+  'competitions',
+  'seasons',
+  'teams',
+] as const;
 export type ReferenceKind = (typeof REFERENCE_KINDS)[number];
 export const referenceSchemas = {
-  countries: z.object({ name, code: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'Use the 2-letter code'), active }),
+  countries: z.object({
+    name,
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, 'Use the 2-letter code'),
+    active,
+  }),
   regions: z.object({ name, countryId: id, active }),
   positions: z.object({
     name,
@@ -406,7 +450,9 @@ export const referenceSchemas = {
   metrics: z.object({
     name,
     sportId: sportSchema,
-    key: z.string().regex(/^[a-z][A-Za-z0-9]{1,39}$/, 'Use letters and numbers, starting with a lower-case letter'),
+    key: z
+      .string()
+      .regex(/^[a-z][A-Za-z0-9]{1,39}$/, 'Use letters and numbers, starting with a lower-case letter'),
     shortLabel: text(1, 8, 'Short label'),
     valueType: z.enum(['INTEGER', 'DECIMAL', 'PERCENT']),
     maxValue: z.coerce.number().min(1).max(1000000),

@@ -1,4 +1,16 @@
-import { Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   comparisonSchema,
@@ -43,20 +55,29 @@ export class ScoutsController {
   }
 
   @Post('scouts/profile')
-  async createProfile(@CurrentUser() user: SessionUser, @ZBody(scoutProfileSchema) body: z.infer<typeof scoutProfileSchema>) {
+  async createProfile(
+    @CurrentUser() user: SessionUser,
+    @ZBody(scoutProfileSchema) body: z.infer<typeof scoutProfileSchema>,
+  ) {
     await this.scouts.saveProfile(user, body);
     return OK;
   }
 
   @Put('scouts/profile')
-  async updateProfile(@CurrentUser() user: SessionUser, @ZBody(scoutProfileSchema) body: z.infer<typeof scoutProfileSchema>) {
+  async updateProfile(
+    @CurrentUser() user: SessionUser,
+    @ZBody(scoutProfileSchema) body: z.infer<typeof scoutProfileSchema>,
+  ) {
     await this.scouts.saveProfile(user, body);
     return OK;
   }
 
   @Post('scouts/verification')
   @Limit(10, 60)
-  async submit(@CurrentUser() user: SessionUser, @ZBody(scoutVerificationSchema) body: z.infer<typeof scoutVerificationSchema>) {
+  async submit(
+    @CurrentUser() user: SessionUser,
+    @ZBody(scoutVerificationSchema) body: z.infer<typeof scoutVerificationSchema>,
+  ) {
     await this.verification.submitForScout(user, body);
     return OK;
   }
@@ -68,7 +89,10 @@ export class ScoutsController {
 
   @Get('scouts/discover')
   @Limit(120, 1)
-  async discover(@CurrentUser() user: SessionUser, @ZQuery(discoverSchema) query: z.infer<typeof discoverSchema>) {
+  async discover(
+    @CurrentUser() user: SessionUser,
+    @ZQuery(discoverSchema) query: z.infer<typeof discoverSchema>,
+  ) {
     return this.athletes.search({ user, scout: await this.access.requireScout(user) }, query);
   }
 
@@ -78,7 +102,10 @@ export class ScoutsController {
   }
 
   @Post('shortlists')
-  createShortlist(@CurrentUser() user: SessionUser, @ZBody(shortlistSchema) body: z.infer<typeof shortlistSchema>) {
+  createShortlist(
+    @CurrentUser() user: SessionUser,
+    @ZBody(shortlistSchema) body: z.infer<typeof shortlistSchema>,
+  ) {
     return this.scouts.createShortlist(user, body.name);
   }
 
@@ -95,20 +122,34 @@ export class ScoutsController {
 
   @Post('shortlists/:id/athletes')
   @HttpCode(200)
-  async add(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(shortlistAthleteSchema) body: z.infer<typeof shortlistAthleteSchema>) {
+  async add(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(shortlistAthleteSchema) body: z.infer<typeof shortlistAthleteSchema>,
+  ) {
     await this.scouts.addToShortlist(user, id, body);
     return OK;
   }
 
   @Delete('shortlists/:id/athletes/:publicId')
-  async removeAthlete(@CurrentUser() user: SessionUser, @Uuid() id: string, @Param('publicId') publicId: string) {
+  async removeAthlete(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @Param('publicId') publicId: string,
+  ) {
     await this.scouts.removeFromShortlist(user, id, publicId);
     return OK;
   }
 
   @Get('scouts/compare')
   compare(@CurrentUser() user: SessionUser, @Query('sport') sport: string, @Query('ids') ids: string) {
-    const list = [...new Set(String(ids ?? '').split(',').filter(Boolean))].slice(0, MAX_COMPARE);
+    const list = [
+      ...new Set(
+        String(ids ?? '')
+          .split(',')
+          .filter(Boolean),
+      ),
+    ].slice(0, MAX_COMPARE);
     return this.scouts.compare(user, sport === 'basketball' ? 'basketball' : 'football', list);
   }
 
@@ -118,7 +159,10 @@ export class ScoutsController {
   }
 
   @Post('comparisons')
-  async saveComparison(@CurrentUser() user: SessionUser, @ZBody(comparisonSchema) body: z.infer<typeof comparisonSchema>) {
+  async saveComparison(
+    @CurrentUser() user: SessionUser,
+    @ZBody(comparisonSchema) body: z.infer<typeof comparisonSchema>,
+  ) {
     await this.scouts.saveComparison(user, body);
     return OK;
   }
@@ -130,18 +174,30 @@ export class ScoutsController {
   }
 
   @Get('evaluation-notes')
-  notes(@CurrentUser() user: SessionUser, @ZQuery(pageSchema) { page }: z.infer<typeof pageSchema>, @Query('athlete') athlete?: string) {
+  notes(
+    @CurrentUser() user: SessionUser,
+    @ZQuery(pageSchema) { page }: z.infer<typeof pageSchema>,
+    @Query('athlete') athlete?: string,
+  ) {
     return this.scouts.notes(user, page, athlete);
   }
 
   @Post('athletes/:publicId/evaluation-notes')
-  async addNote(@CurrentUser() user: SessionUser, @Param('publicId') publicId: string, @ZBody(evaluationNoteSchema) body: z.infer<typeof evaluationNoteSchema>) {
+  async addNote(
+    @CurrentUser() user: SessionUser,
+    @Param('publicId') publicId: string,
+    @ZBody(evaluationNoteSchema) body: z.infer<typeof evaluationNoteSchema>,
+  ) {
     await this.scouts.addNote(user, publicId, body);
     return OK;
   }
 
   @Patch('evaluation-notes/:id')
-  async editNote(@CurrentUser() user: SessionUser, @Uuid() id: string, @ZBody(evaluationNoteSchema) body: z.infer<typeof evaluationNoteSchema>) {
+  async editNote(
+    @CurrentUser() user: SessionUser,
+    @Uuid() id: string,
+    @ZBody(evaluationNoteSchema) body: z.infer<typeof evaluationNoteSchema>,
+  ) {
     await this.scouts.editNote(user, id, body);
     return OK;
   }
@@ -153,5 +209,9 @@ export class ScoutsController {
   }
 }
 
-@Module({ imports: [AthletesModule, VerificationModule], controllers: [ScoutsController], providers: [ScoutsService] })
+@Module({
+  imports: [AthletesModule, VerificationModule],
+  controllers: [ScoutsController],
+  providers: [ScoutsService],
+})
 export class ScoutsModule {}

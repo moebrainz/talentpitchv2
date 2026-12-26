@@ -4,7 +4,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist', '**/.next', '**/generated', '**/next-env.d.ts', '**/test-results', '**/playwright-report'] },
+  {
+    ignores: [
+      '**/dist',
+      '**/.next',
+      '**/generated',
+      '**/next-env.d.ts',
+      '**/test-results',
+      '**/playwright-report',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
@@ -19,7 +28,11 @@ export default tseslint.config(
     files: ['apps/api/**/*.ts'],
     rules: { '@typescript-eslint/consistent-type-imports': 'off' },
   },
-  ...next.map((config) => ({ ...config, files: ['apps/web/**/*.{ts,tsx}'], settings: { ...config.settings, next: { rootDir: 'apps/web' } } })),
+  ...next.map((config) => ({
+    ...config,
+    files: ['apps/web/**/*.{ts,tsx}'],
+    settings: { ...config.settings, next: { rootDir: 'apps/web' } },
+  })),
   {
     files: ['apps/web/**/*.{ts,tsx}'],
     // Photos are already resized by the API and served through short-lived signed links.

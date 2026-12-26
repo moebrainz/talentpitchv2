@@ -21,15 +21,35 @@ export function PrivacyCard({ athlete, athleteRef }: { athlete: ManagedAthleteDt
       {limited && (
         <div className="mb-5">
           <Alert tone="wait" title="Limited to verified scouts for now">
-            {isMinor ? 'A guardian has to allow a public profile for anyone under age.' : 'The profile becomes public once it is published.'}
+            {isMinor
+              ? 'A guardian has to allow a public profile for anyone under age.'
+              : 'The profile becomes public once it is published.'}
           </Alert>
         </div>
       )}
-      <ApiForm method="PUT" path={`/athletes/${athleteRef}/privacy`} success="Privacy settings saved" body={(values) => ({ visibility: values.visibility, hiddenFields: values.all('hiddenFields') })}>
-        <Choices legend="Visible to" name="visibility" columns="" defaultValue={athlete.visibility} options={toOptions(VISIBILITY_LABELS).map((option) => ({ ...option, hint: HINTS[option.value as keyof typeof HINTS] }))} />
+      <ApiForm
+        method="PUT"
+        path={`/athletes/${athleteRef}/privacy`}
+        success="Privacy settings saved"
+        body={(values) => ({ visibility: values.visibility, hiddenFields: values.all('hiddenFields') })}
+      >
+        <Choices
+          legend="Visible to"
+          name="visibility"
+          columns=""
+          defaultValue={athlete.visibility}
+          options={toOptions(VISIBILITY_LABELS).map((option) => ({
+            ...option,
+            hint: HINTS[option.value as keyof typeof HINTS],
+          }))}
+        />
         <Choices
           legend="Hide these parts from everyone"
-          hint={isMinor ? 'City is always hidden for players who are under age.' : 'Your exact date of birth, email and documents are never shown.'}
+          hint={
+            isMinor
+              ? 'City is always hidden for players who are under age.'
+              : 'Your exact date of birth, email and documents are never shown.'
+          }
           name="hiddenFields"
           multiple
           columns="xs:grid-cols-2 sm:grid-cols-3"

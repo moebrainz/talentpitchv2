@@ -17,18 +17,28 @@ export class ConnectionsController {
   @Post()
   @Roles('SCOUT')
   @Limit(20, 24 * 60)
-  async create(@CurrentUser() user: SessionUser, @ZBody(createConnectionSchema) body: z.infer<typeof createConnectionSchema>) {
+  async create(
+    @CurrentUser() user: SessionUser,
+    @ZBody(createConnectionSchema) body: z.infer<typeof createConnectionSchema>,
+  ) {
     await this.connections.create(user, body);
     return { ok: true };
   }
 
   @Get()
-  list(@CurrentUser() user: SessionUser, @ZQuery(connectionQuery) { page, direction }: z.infer<typeof connectionQuery>) {
+  list(
+    @CurrentUser() user: SessionUser,
+    @ZQuery(connectionQuery) { page, direction }: z.infer<typeof connectionQuery>,
+  ) {
     return this.connections.list(user, page, direction);
   }
 
   @Patch(':id')
-  async act(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @ZBody(connectionActionSchema) body: z.infer<typeof connectionActionSchema>) {
+  async act(
+    @CurrentUser() user: SessionUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZBody(connectionActionSchema) body: z.infer<typeof connectionActionSchema>,
+  ) {
     await this.connections.act(user, id, body);
     return { ok: true };
   }

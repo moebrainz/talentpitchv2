@@ -54,7 +54,11 @@ class HealthController {
           autoLogging: { ignore: (request) => request.url?.includes('/health/') ?? false },
           // Request lines leave out headers, bodies and query strings, which can hold tokens and personal data.
           serializers: {
-            req: (request: { id: string; method: string; url: string }) => ({ id: request.id, method: request.method, path: request.url.split('?')[0] }),
+            req: (request: { id: string; method: string; url: string }) => ({
+              id: request.id,
+              method: request.method,
+              path: request.url.split('?')[0],
+            }),
             res: (response: { statusCode: number }) => ({ status: response.statusCode }),
           },
         },

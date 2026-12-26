@@ -14,7 +14,8 @@ export default async function Settings() {
     <div className="space-y-6">
       <PageTitle title="Settings" />
       <Alert tone="wait" title="These are starting values, not approved policy">
-        A qualified privacy and safeguarding reviewer should confirm the ages and waiting periods before launch. Changing an age affects existing profiles straight away.
+        A qualified privacy and safeguarding reviewer should confirm the ages and waiting periods before
+        launch. Changing an age affects existing profiles straight away.
       </Alert>
       <Card>
         <SettingsForm settings={settings} />

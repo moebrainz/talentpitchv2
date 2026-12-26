@@ -15,14 +15,24 @@ export const buttonStyles = cva(
         onDark: 'bg-white text-pitch-900 hover:bg-pitch-100',
         outlineOnDark: 'border border-white/60 text-white hover:border-white hover:bg-white/10',
       },
-      size: { sm: 'min-h-10 px-3.5 py-1.5 text-sm', md: 'min-h-11 px-5 py-2', lg: 'min-h-13 px-6 py-3 text-lg' },
+      size: {
+        sm: 'min-h-10 px-3.5 py-1.5 text-sm',
+        md: 'min-h-11 px-5 py-2',
+        lg: 'min-h-13 px-6 py-3 text-lg',
+      },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },
 );
 type Styles = VariantProps<typeof buttonStyles>;
 
-export function Button({ variant, size, className, type = 'button', ...props }: ComponentProps<'button'> & Styles) {
+export function Button({
+  variant,
+  size,
+  className,
+  type = 'button',
+  ...props
+}: ComponentProps<'button'> & Styles) {
   return <button type={type} className={cn(buttonStyles({ variant, size }), className)} {...props} />;
 }
 export function ButtonLink({ variant, size, className, ...props }: ComponentProps<typeof Link> & Styles) {

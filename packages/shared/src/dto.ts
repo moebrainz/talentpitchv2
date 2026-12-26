@@ -123,7 +123,13 @@ export interface StatisticsDto {
   sourceType: c.StatSource;
   sourceReference: string | null;
   context: string | null;
-  values: { key: string; name: string; shortLabel: string; valueType: MetricDto['valueType']; value: number }[];
+  values: {
+    key: string;
+    name: string;
+    shortLabel: string;
+    valueType: MetricDto['valueType'];
+    value: number;
+  }[];
   verification: c.VerificationStatus;
   submittedAt: string;
   reviewedAt: string | null;
@@ -168,7 +174,8 @@ export interface AthleteProfileDto {
   updatedAt: string;
   viewer: {
     kind: 'PUBLIC' | 'SCOUT' | 'OWNER' | 'GUARDIAN' | 'ADMIN';
-    contact: 'SIGN_IN' | 'NOT_AVAILABLE' | 'AVAILABLE' | 'AVAILABLE_VIA_GUARDIAN' | 'OPEN_REQUEST' | 'CONNECTED';
+    contact:
+      'SIGN_IN' | 'NOT_AVAILABLE' | 'AVAILABLE' | 'AVAILABLE_VIA_GUARDIAN' | 'OPEN_REQUEST' | 'CONNECTED';
   };
 }
 
@@ -229,7 +236,12 @@ export interface ManagedAthleteDto {
   hiddenFields: c.HideableField[];
   sports: SportProfileDto[];
   career: (CareerDto & { countryId: string })[];
-  statistics: (StatisticsDto & { seasonId: string; competitionId: string; teamType: c.TeamType; countryId: string })[];
+  statistics: (StatisticsDto & {
+    seasonId: string;
+    competitionId: string;
+    teamType: c.TeamType;
+    countryId: string;
+  })[];
   achievements: AchievementDto[];
   media: ManagedMediaDto[];
   verifications: VerificationCaseDto[];
@@ -394,7 +406,13 @@ export interface AdminVerificationDetailDto extends AdminVerificationDto {
   internalNote: string | null;
   facts: { label: string; value: string }[];
   athletePublicId: string | null;
-  events: { at: string; actor: string; to: c.VerificationStatus; reasonCode: c.DecisionReason | null; note: string | null }[];
+  events: {
+    at: string;
+    actor: string;
+    to: c.VerificationStatus;
+    reasonCode: c.DecisionReason | null;
+    note: string | null;
+  }[];
   decisions: c.VerificationDecision[];
 }
 export interface AdminMediaDto extends ManagedMediaDto {

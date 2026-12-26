@@ -6,7 +6,10 @@ export const PASSWORD = 'sample-password-1';
 export const PNG = {
   name: 'proof.png',
   mimeType: 'image/png',
-  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  ),
 };
 
 export async function query<T>(text: string, values: unknown[] = []): Promise<T[]> {
@@ -23,7 +26,10 @@ export async function query<T>(text: string, values: unknown[] = []): Promise<T[
 export async function linkFor(email: string, containing: string): Promise<string> {
   let link: string | undefined;
   await expect(async () => {
-    const rows = await query<{ body: string }>('SELECT body FROM email_outbox WHERE "to" = $1 AND body LIKE $2 ORDER BY "createdAt" DESC LIMIT 1', [email, `%${containing}%`]);
+    const rows = await query<{ body: string }>(
+      'SELECT body FROM email_outbox WHERE "to" = $1 AND body LIKE $2 ORDER BY "createdAt" DESC LIMIT 1',
+      [email, `%${containing}%`],
+    );
     link = rows[0]?.body.match(/https?:\/\/\S+/g)?.find((url) => url.includes(containing));
     expect(link).toBeTruthy();
   }).toPass({ timeout: 10_000 });
@@ -46,7 +52,12 @@ export async function person(browser: Browser, email?: string): Promise<Page> {
 }
 
 /** Fills in the sign-up form, confirms the email address and signs in. */
-export async function signUp(page: Page, role: 'Athlete' | 'Scout or recruiter' | 'Parent or guardian', name: string, email: string): Promise<void> {
+export async function signUp(
+  page: Page,
+  role: 'Athlete' | 'Scout or recruiter' | 'Parent or guardian',
+  name: string,
+  email: string,
+): Promise<void> {
   await page.goto('/sign-up');
   await page.getByRole('radio', { name: role }).check();
   await page.getByLabel('Your full name').fill(name);
@@ -72,7 +83,11 @@ export function yearsAgo(years: number): string {
 /** Approves the newest open request about `subject`. */
 export async function approve(admin: Page, kind: string, subject: string): Promise<void> {
   await admin.goto('/admin/verifications');
-  await admin.getByRole('row').filter({ hasText: subject }).getByRole('link', { name: kind, exact: true }).click();
+  await admin
+    .getByRole('row')
+    .filter({ hasText: subject })
+    .getByRole('link', { name: kind, exact: true })
+    .click();
   await admin.getByRole('radio', { name: 'Approve' }).check();
   await admin.getByLabel('Reason').selectOption({ label: 'Evidence confirmed' });
   await admin.getByRole('button', { name: 'Record decision' }).click();
@@ -82,7 +97,9 @@ export async function approve(admin: Page, kind: string, subject: string): Promi
 export async function expectHealthy(page: Page): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
   expect(
     violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`),
     page.url(),
@@ -90,4 +107,5 @@ export async function expectHealthy(page: Page): Promise<void> {
 }
 
 /** Letters only, because long numbers in public text are refused as phone numbers. */
-export const unique = () => Array.from({ length: 7 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
+export const unique = () =>
+  Array.from({ length: 7 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');

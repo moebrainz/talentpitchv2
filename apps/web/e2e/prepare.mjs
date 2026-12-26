@@ -4,7 +4,8 @@ import pg from 'pg';
 
 const url = new URL(process.env.DATABASE_URL);
 const name = url.pathname.slice(1);
-if (!name.endsWith('_e2e')) throw new Error(`Refusing to reset "${name}": the database name must end in _e2e`);
+if (!name.endsWith('_e2e'))
+  throw new Error(`Refusing to reset "${name}": the database name must end in _e2e`);
 url.pathname = '/postgres';
 const client = new pg.Client({ connectionString: url.toString() });
 await client.connect();

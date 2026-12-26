@@ -10,7 +10,14 @@ export function SportSwitch({ current, href }: { current: SportId; href: (sport:
           key={sport}
           href={href(sport)}
           aria-current={sport === current ? 'page' : undefined}
-          className={cn('grid min-h-10 place-items-center rounded-[0.35rem] px-4 font-semibold', sport !== current ? 'text-muted hover:text-ink' : sport === 'football' ? 'bg-pitch-700 text-white' : 'bg-court-700 text-white')}
+          className={cn(
+            'grid min-h-10 place-items-center rounded-[0.35rem] px-4 font-semibold',
+            sport !== current
+              ? 'text-muted hover:text-ink'
+              : sport === 'football'
+                ? 'bg-pitch-700 text-white'
+                : 'bg-court-700 text-white',
+          )}
         >
           {SPORT_LABELS[sport]}
         </Link>

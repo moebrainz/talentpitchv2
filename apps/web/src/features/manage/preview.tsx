@@ -15,10 +15,20 @@ export async function Preview({ athleteRef, base, wanted }: Managed & { wanted: 
       sport={sport}
       banner={
         <div className="mb-8 space-y-4">
-          <Alert title="This is a preview" action={<ButtonLink href={base} size="sm" variant="secondary">Back to the dashboard</ButtonLink>}>
-            It shows what other people would see. Hidden sections, and photos and videos still in review, are left out.
+          <Alert
+            title="This is a preview"
+            action={
+              <ButtonLink href={base} size="sm" variant="secondary">
+                Back to the dashboard
+              </ButtonLink>
+            }
+          >
+            It shows what other people would see. Hidden sections, and photos and videos still in review, are
+            left out.
           </Alert>
-          {profile.sports.length > 1 && <SportSwitch current={sport} href={(entry) => `${base}/preview?sport=${entry}`} />}
+          {profile.sports.length > 1 && (
+            <SportSwitch current={sport} href={(entry) => `${base}/preview?sport=${entry}`} />
+          )}
         </div>
       }
     />

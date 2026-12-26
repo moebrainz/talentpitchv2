@@ -42,7 +42,10 @@ export class ScoutsService {
   async profile(user: SessionUser): Promise<ScoutDto> {
     const row = await this.prisma.scoutProfile.findUnique({
       where: { userId: user.id },
-      include: { organisation: { include: { cases: { orderBy: { submittedAt: 'desc' } } } }, cases: { orderBy: { submittedAt: 'desc' } } },
+      include: {
+        organisation: { include: { cases: { orderBy: { submittedAt: 'desc' } } } },
+        cases: { orderBy: { submittedAt: 'desc' } },
+      },
     });
     if (!row) throw notFound('Your scout profile');
     const { organisation } = row;
@@ -67,7 +70,9 @@ export class ScoutsService {
       // Another scout from the same organisation may have submitted it. Reviewer notes to them stay private.
       cases: [
         ...row.cases.map((entry) => toCaseDto(entry, {}, row.fullName)),
-        ...organisation.cases.filter((entry) => entry.submitterId === user.id).map((entry) => toCaseDto(entry, {}, organisation.name)),
+        ...organisation.cases
+          .filter((entry) => entry.submitterId === user.id)
+          .map((entry) => toCaseDto(entry, {}, organisation.name)),
       ],
     };
   }
@@ -75,39 +80,86 @@ export class ScoutsService {
   /** Changing the name or organisation that was checked ends the current verification. */
   async saveProfile(user: SessionUser, body: z.infer<typeof scoutProfileSchema>): Promise<void> {
     const { organisation, ...fields } = body;
-    const countries = await this.prisma.country.count({ where: { id: { in: [body.countryId, organisation.countryId] }, active: true } });
-    if (countries !== new Set([body.countryId, organisation.countryId]).size) throw invalid('countryId', 'Choose a country from the list.');
+    const countries = await this.prisma.country.count({
+      where: { id: { in: [body.countryId, organisation.countryId] }, active: true },
+    });
+    if (countries !== new Set([body.countryId, organisation.countryId]).size)
+      throw invalid('countryId', 'Choose a country from the list.');
     await this.prisma.$transaction(async (tx) => {
       const existing = await tx.scoutProfile.findUnique({ where: { userId: user.id } });
       const organisationId = await this.organisation(tx, organisation, existing?.organisationId);
       if (!existing) {
-        const created = await tx.scoutProfile.create({ data: { ...fields, organisationId, userId: user.id, publicId: publicId('SC') } });
-        await this.audit.log({ actorId: user.id, action: 'scout.create', entityType: 'ScoutProfile', entityId: created.id }, tx);
+        const created = await tx.scoutProfile.create({
+          data: { ...fields, organisationId, userId: user.id, publicId: publicId('SC') },
+        });
+        await this.audit.log(
+          { actorId: user.id, action: 'scout.create', entityType: 'ScoutProfile', entityId: created.id },
+          tx,
+        );
         return;
       }
       const reset = existing.organisationId !== organisationId || existing.fullName !== fields.fullName;
       await tx.scoutProfile.update({
         where: { id: existing.id },
-        data: { ...fields, organisationId, ...(reset && { verification: 'NOT_SUBMITTED', verifiedUntil: null }) },
+        data: {
+          ...fields,
+          organisationId,
+          ...(reset && { verification: 'NOT_SUBMITTED', verifiedUntil: null }),
+        },
       });
       if (reset) {
         await tx.verificationCase.updateMany({
-          where: { scoutProfileId: existing.id, status: { in: ['PENDING', 'IN_REVIEW', 'MORE_INFO_REQUIRED', 'VERIFIED'] } },
-          data: { status: 'EXPIRED', decidedAt: new Date(), decisionNote: 'The name or organisation was changed.' },
+          where: {
+            scoutProfileId: existing.id,
+            status: { in: ['PENDING', 'IN_REVIEW', 'MORE_INFO_REQUIRED', 'VERIFIED'] },
+          },
+          data: {
+            status: 'EXPIRED',
+            decidedAt: new Date(),
+            decisionNote: 'The name or organisation was changed.',
+          },
         });
       }
-      await this.audit.log({ actorId: user.id, action: 'scout.update', entityType: 'ScoutProfile', entityId: existing.id, metadata: { verificationReset: reset } }, tx);
+      await this.audit.log(
+        {
+          actorId: user.id,
+          action: 'scout.update',
+          entityType: 'ScoutProfile',
+          entityId: existing.id,
+          metadata: { verificationReset: reset },
+        },
+        tx,
+      );
     });
   }
 
-  private async organisation(tx: Db, body: z.infer<typeof scoutProfileSchema>['organisation'], currentId?: string): Promise<string> {
+  private async organisation(
+    tx: Db,
+    body: z.infer<typeof scoutProfileSchema>['organisation'],
+    currentId?: string,
+  ): Promise<string> {
     const key = { countryId: body.countryId, normalizedName: normalizeName(body.name) };
     if (!key.normalizedName) throw invalid('organisation.name', 'Enter the organisation’s name.');
-    const found = await tx.organisation.findUnique({ where: { countryId_normalizedName: key }, include: { _count: { select: { scouts: true } } } });
-    if (!found) return (await tx.organisation.create({ data: { ...key, name: body.name, type: body.type, website: body.website } })).id;
+    const found = await tx.organisation.findUnique({
+      where: { countryId_normalizedName: key },
+      include: { _count: { select: { scouts: true } } },
+    });
+    if (!found)
+      return (
+        await tx.organisation.create({
+          data: { ...key, name: body.name, type: body.type, website: body.website },
+        })
+      ).id;
     // Details can only be corrected before review, and only by the one scout who belongs to it.
-    if (found.id === currentId && found._count.scouts === 1 && ['NOT_SUBMITTED', 'MORE_INFO_REQUIRED', 'REJECTED'].includes(found.verification)) {
-      await tx.organisation.update({ where: { id: found.id }, data: { name: body.name, type: body.type, website: body.website } });
+    if (
+      found.id === currentId &&
+      found._count.scouts === 1 &&
+      ['NOT_SUBMITTED', 'MORE_INFO_REQUIRED', 'REJECTED'].includes(found.verification)
+    ) {
+      await tx.organisation.update({
+        where: { id: found.id },
+        data: { name: body.name, type: body.type, website: body.website },
+      });
     }
     return found.id;
   }
@@ -124,7 +176,9 @@ export class ScoutsService {
       shortlists,
       shortlistedAthletes,
       notes,
-      requests: Object.fromEntries(requests.map((row) => [row.status, row._count])) as Partial<Record<ConnectionStatus, number>>,
+      requests: Object.fromEntries(requests.map((row) => [row.status, row._count])) as Partial<
+        Record<ConnectionStatus, number>
+      >,
     };
   }
 
@@ -137,26 +191,39 @@ export class ScoutsService {
       include: { _count: { select: { athletes: true } } },
       orderBy: { updatedAt: 'desc' },
     });
-    return rows.map((row) => ({ id: row.id, name: row.name, count: row._count.athletes, updatedAt: row.updatedAt.toISOString() }));
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      count: row._count.athletes,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
   }
 
   async createShortlist(user: SessionUser, name: string): Promise<{ id: string }> {
     const scout = await this.access.requireScout(user);
-    if ((await this.prisma.shortlist.count({ where: { ownerId: scout.id } })) >= MAX_SHORTLISTS) throw conflict(`You can keep up to ${MAX_SHORTLISTS} shortlists.`);
-    if (await this.prisma.shortlist.findFirst({ where: { ownerId: scout.id, name } })) throw invalid('name', 'You already have a shortlist with this name.');
+    if ((await this.prisma.shortlist.count({ where: { ownerId: scout.id } })) >= MAX_SHORTLISTS)
+      throw conflict(`You can keep up to ${MAX_SHORTLISTS} shortlists.`);
+    if (await this.prisma.shortlist.findFirst({ where: { ownerId: scout.id, name } }))
+      throw invalid('name', 'You already have a shortlist with this name.');
     return this.prisma.shortlist.create({ data: { ownerId: scout.id, name }, select: { id: true } });
   }
 
   private async ownShortlist(user: SessionUser, id: string) {
     const scout = await this.access.requireScout(user);
-    const row = await this.prisma.shortlist.findFirst({ where: { id, ownerId: scout.id }, include: { athletes: { orderBy: { createdAt: 'desc' } } } });
+    const row = await this.prisma.shortlist.findFirst({
+      where: { id, ownerId: scout.id },
+      include: { athletes: { orderBy: { createdAt: 'desc' } } },
+    });
     if (!row) throw notFound('That shortlist');
     return { row, viewer: { user, scout } };
   }
 
   async shortlist(user: SessionUser, id: string): Promise<ShortlistDto> {
     const { row, viewer } = await this.ownShortlist(user, id);
-    const cards = await this.athletes.cards(viewer, row.athletes.map((entry) => entry.athleteId));
+    const cards = await this.athletes.cards(
+      viewer,
+      row.athletes.map((entry) => entry.athleteId),
+    );
     const items = row.athletes.flatMap((entry) => {
       const athlete = cards.get(entry.athleteId);
       return athlete ? [{ athlete, note: entry.note, addedAt: entry.createdAt.toISOString() }] : [];
@@ -169,7 +236,11 @@ export class ScoutsService {
     await this.prisma.shortlist.delete({ where: { id: row.id } });
   }
 
-  async addToShortlist(user: SessionUser, id: string, body: z.infer<typeof shortlistAthleteSchema>): Promise<void> {
+  async addToShortlist(
+    user: SessionUser,
+    id: string,
+    body: z.infer<typeof shortlistAthleteSchema>,
+  ): Promise<void> {
     const { row, viewer } = await this.ownShortlist(user, id);
     const athleteId = await this.athletes.visibleId(viewer, body.athleteId);
     const isNew = !row.athletes.some((entry) => entry.athleteId === athleteId);
@@ -184,7 +255,9 @@ export class ScoutsService {
 
   async removeFromShortlist(user: SessionUser, id: string, athletePublicId: string): Promise<void> {
     await this.ownShortlist(user, id);
-    await this.prisma.shortlistAthlete.deleteMany({ where: { shortlistId: id, athlete: { publicId: athletePublicId } } });
+    await this.prisma.shortlistAthlete.deleteMany({
+      where: { shortlistId: id, athlete: { publicId: athletePublicId } },
+    });
   }
 
   // ---- Comparison -----------------------------------------------------------
@@ -192,8 +265,12 @@ export class ScoutsService {
   /** Full profiles side by side, leaving out any this scout cannot see or that do not play the sport. */
   async compare(user: SessionUser, sport: SportId, ids: string[]): Promise<AthleteProfileDto[]> {
     const scout = await this.access.requireScout(user);
-    const profiles = await Promise.all(ids.map((id) => this.athletes.profile({ user, scout }, id).catch(() => null)));
-    return profiles.filter((profile) => profile !== null).filter((profile) => profile.sports.some((entry) => entry.sport === sport));
+    const profiles = await Promise.all(
+      ids.map((id) => this.athletes.profile({ user, scout }, id).catch(() => null)),
+    );
+    return profiles
+      .filter((profile) => profile !== null)
+      .filter((profile) => profile.sports.some((entry) => entry.sport === sport));
   }
 
   async comparisons(user: SessionUser): Promise<SavedComparisonDto[]> {
@@ -217,7 +294,12 @@ export class ScoutsService {
     const scout = await this.access.requireScout(user);
     const ids = await Promise.all(body.athleteIds.map((id) => this.athletes.visibleId({ user, scout }, id)));
     await this.prisma.comparison.create({
-      data: { ownerId: scout.id, name: body.name, sportId: body.sport, athletes: { create: ids.map((athleteId) => ({ athleteId })) } },
+      data: {
+        ownerId: scout.id,
+        name: body.name,
+        sportId: body.sport,
+        athletes: { create: ids.map((athleteId) => ({ athleteId })) },
+      },
     });
   }
 
@@ -245,7 +327,10 @@ export class ScoutsService {
       }),
       this.prisma.evaluationNote.count({ where }),
     ]);
-    const cards = await this.athletes.cards({ user, scout }, rows.map((row) => row.athleteId));
+    const cards = await this.athletes.cards(
+      { user, scout },
+      rows.map((row) => row.athleteId),
+    );
     const items = rows.map((row) => {
       const card = cards.get(row.athleteId);
       return {
@@ -261,11 +346,20 @@ export class ScoutsService {
     return paged(items, total, page, PAGE_SIZE);
   }
 
-  async addNote(user: SessionUser, athletePublicId: string, body: z.infer<typeof evaluationNoteSchema>): Promise<void> {
+  async addNote(
+    user: SessionUser,
+    athletePublicId: string,
+    body: z.infer<typeof evaluationNoteSchema>,
+  ): Promise<void> {
     const scout = await this.access.requireScout(user);
     const athleteId = await this.athletes.visibleId({ user, scout }, athletePublicId);
     await this.prisma.evaluationNote.create({
-      data: { authorId: scout.id, athleteId, body: body.body, organisationId: body.sharedWithOrganisation ? scout.organisationId : null },
+      data: {
+        authorId: scout.id,
+        athleteId,
+        body: body.body,
+        organisationId: body.sharedWithOrganisation ? scout.organisationId : null,
+      },
     });
   }
 

@@ -8,7 +8,10 @@ export default function Terms() {
   return (
     <Article draft title="Terms of use" intro="The rules everyone agrees to when they use unboxtalent.">
       <h2>No promise of recruitment</h2>
-      <p>A profile, a profile view, a shortlist or a contact request is not an offer of a trial, scholarship, contract or payment.</p>
+      <p>
+        A profile, a profile view, a shortlist or a contact request is not an offer of a trial, scholarship,
+        contract or payment.
+      </p>
       <h2>Be honest</h2>
       <ul>
         <li>Create a profile only for yourself, or for a child you are responsible for.</li>
@@ -24,10 +27,14 @@ export default function Terms() {
         <li>Do not copy, sell or build a database from profiles.</li>
       </ul>
       <h2>What verified means</h2>
-      <p>It means a reviewer checked the named item against the evidence provided. It is not a guarantee, and you should make your own checks before you agree to anything.</p>
+      <p>
+        It means a reviewer checked the named item against the evidence provided. It is not a guarantee, and
+        you should make your own checks before you agree to anything.
+      </p>
       <h2>When rules are broken</h2>
       <p>
-        We may remove content and restrict or suspend accounts. We record the reason, and you can appeal. Read our <Link href="/safeguarding">safeguarding policy</Link> too.
+        We may remove content and restrict or suspend accounts. We record the reason, and you can appeal. Read
+        our <Link href="/safeguarding">safeguarding policy</Link> too.
       </p>
     </Article>
   );

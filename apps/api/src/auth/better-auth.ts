@@ -55,7 +55,9 @@ export function createAuth(prisma: PrismaService, email: EmailService, config: C
       user: {
         create: {
           after: async (user) => {
-            const role = SIGNUP_ROLES.find((candidate) => candidate === (user as { signupRole?: string }).signupRole) as Role | undefined;
+            const role = SIGNUP_ROLES.find(
+              (candidate) => candidate === (user as { signupRole?: string }).signupRole,
+            ) as Role | undefined;
             if (role) await prisma.userRole.create({ data: { userId: user.id, role } });
           },
         },

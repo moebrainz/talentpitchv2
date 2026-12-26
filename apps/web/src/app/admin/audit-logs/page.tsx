@@ -18,8 +18,19 @@ export default async function AuditLogs({ searchParams }: { searchParams: Search
     <>
       <PageTitle title="Audit log">Entries cannot be edited or deleted, here or in the database.</PageTitle>
       <FilterBar key={toQuery(params)} path="/admin/audit-logs">
-        <TextField name="action" label="Action starts with" placeholder="verification." defaultValue={one(params.action)} required={false} />
-        <TextField name="entityId" label="Record or person ID" defaultValue={one(params.entityId)} required={false} />
+        <TextField
+          name="action"
+          label="Action starts with"
+          placeholder="verification."
+          defaultValue={one(params.action)}
+          required={false}
+        />
+        <TextField
+          name="entityId"
+          label="Record or person ID"
+          defaultValue={one(params.entityId)}
+          required={false}
+        />
       </FilterBar>
       {logs.items.length ? (
         <Table caption="Audit log" head={['When', 'Who', 'Action', 'Record', 'Details']}>
@@ -32,7 +43,9 @@ export default async function AuditLogs({ searchParams }: { searchParams: Search
                 {log.entityType}
                 <span className="block break-all text-muted">{log.entityId}</span>
               </td>
-              <td className="min-w-52 text-sm wrap-anywhere text-muted">{Object.keys(log.metadata ?? {}).length > 0 && JSON.stringify(log.metadata)}</td>
+              <td className="min-w-52 text-sm wrap-anywhere text-muted">
+                {Object.keys(log.metadata ?? {}).length > 0 && JSON.stringify(log.metadata)}
+              </td>
             </tr>
           ))}
         </Table>

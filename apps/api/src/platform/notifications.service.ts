@@ -26,7 +26,12 @@ export class NotificationsService {
     if (!email) return;
     const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, status: true } });
     if (user && user.status !== 'DELETED') {
-      await this.email.queue(user.email, title, [body, `Open unboxtalent: ${this.config.WEB_URL}${href ?? '/dashboard'}`], db);
+      await this.email.queue(
+        user.email,
+        title,
+        [body, `Open unboxtalent: ${this.config.WEB_URL}${href ?? '/dashboard'}`],
+        db,
+      );
     }
   }
 
@@ -51,6 +56,9 @@ export class NotificationsService {
   }
 
   async markAllRead(userId: string): Promise<void> {
-    await this.prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+    await this.prisma.notification.updateMany({
+      where: { userId, readAt: null },
+      data: { readAt: new Date() },
+    });
   }
 }
