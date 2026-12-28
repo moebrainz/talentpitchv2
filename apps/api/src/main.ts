@@ -21,5 +21,13 @@ if (config.SENTRY_DSN) {
     },
   });
 }
-const app = await createApp(config);
-await app.listen(config.PORT);
+
+async function start() {
+  const app = await createApp(config);
+  await app.listen(config.PORT);
+}
+// Not awaited at the top level: on Vercel, listen() never reports back, so this file would never finish loading.
+start().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

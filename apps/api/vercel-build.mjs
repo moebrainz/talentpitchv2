@@ -36,9 +36,22 @@ await checkStart();
 /** Starts the finished API once, so that a mistake stops the build instead of the live site. */
 async function checkStart() {
   const flags = process.allowedNodeEnvironmentFlags.has(STRICT) ? [STRICT] : [];
+  const env = { ...process.env, NODE_ENV: 'production', PORT: CHECK_PORT, LOG_LEVEL: 'error' };
+
+  // Vercel replaces listen() with its own, which never calls back. The file has to finish loading all the same.
+  const load =
+    "import { Server } from 'node:http'; Server.prototype.listen = function () { return this; };" +
+    "await import('./dist/main.js'); process.exit(0);";
+  const { status } = spawnSync(process.execPath, [...flags, '--input-type=module', '--eval', load], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env,
+    timeout: 30_000,
+  });
+  if (status !== 0) stop('The finished API does not finish loading the way Vercel starts it.');
+
   const server = spawn(process.execPath, [...flags, 'dist/main.js'], {
     stdio: ['ignore', 'ignore', 'inherit'],
-    env: { ...process.env, NODE_ENV: 'production', PORT: CHECK_PORT, LOG_LEVEL: 'error' },
+    env,
   });
   let stopped = false;
   server.once('exit', () => (stopped = true));
