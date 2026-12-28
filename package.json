@@ -16,6 +16,7 @@
     "typecheck": "pnpm --filter @unboxtalent/shared build && pnpm --parallel -r typecheck",
     "test": "pnpm --filter @unboxtalent/shared build && pnpm -r test",
     "test:e2e": "pnpm --filter @unboxtalent/web test:e2e",
+    "setup:env": "node scripts/setup-env.mjs",
     "db:generate": "pnpm --filter @unboxtalent/api db:generate",
     "db:migrate": "pnpm --filter @unboxtalent/api db:migrate",
     "db:deploy": "pnpm --filter @unboxtalent/api db:deploy",

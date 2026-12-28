@@ -13,17 +13,18 @@ You need Node 22 or newer, pnpm 10 (`corepack enable`) and Docker.
 ```sh
 pnpm install
 docker compose up -d                      # database, and a mailbox at http://localhost:8025
-cp apps/api/.env.example apps/api/.env    # then fill in AUTH_SECRET and SIGNING_SECRET
-cp apps/web/.env.example apps/web/.env
+pnpm setup:env                            # creates both .env files, with random secrets
 pnpm build
 pnpm db:deploy
-DEMO_PASSWORD=choose-a-password pnpm db:seed:demo
+pnpm db:seed:demo                         # prints the password of the sample accounts
 pnpm dev
 ```
 
 - Site: http://localhost:3000
 - API documentation: http://localhost:4000/api/docs (never available in production)
-- Sample accounts, all with your `DEMO_PASSWORD`: `admin@example.com`, `scout@example.com`, `player@example.com`, `guardian@example.com`
+- Sample accounts, all with the password that `pnpm db:seed:demo` printed: `admin@example.com`, `scout@example.com`, `player@example.com`, `guardian@example.com`
+
+To choose that password yourself, set `DEMO_PASSWORD` first: `$env:DEMO_PASSWORD = "choose-a-password"` in PowerShell, or `export DEMO_PASSWORD=choose-a-password` elsewhere.
 
 To receive emails in the local mailbox, set `SMTP_URL=smtp://localhost:1025`. For an empty start instead of samples, run `pnpm db:seed`, sign up on the site, confirm the email, and run `pnpm admin:create you@example.com`.
 

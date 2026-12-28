@@ -29,7 +29,7 @@ function explain(error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined;
   if (error instanceof SetupError) return error.message;
   if (error.message.startsWith('Invalid environment configuration'))
-    return `${error.message}\nOn your own computer these settings are in apps/api/.env.`;
+    return `${error.message}\nOn your own computer these settings are in apps/api/.env. To fill in blank secrets, run: pnpm setup:env`;
   const { meta } = error as { meta?: { driverAdapterError?: { cause?: { kind?: string } } } };
   switch (meta?.driverAdapterError?.cause?.kind) {
     case 'DatabaseNotReachable':
