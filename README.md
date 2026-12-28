@@ -47,6 +47,8 @@ pnpm test        # unit, component and API tests; uses the database unboxtalent_
 pnpm test:e2e    # browser tests; run pnpm build first; uses the database unboxtalent_e2e
 ```
 
+`pnpm check` runs everything GitHub's automatic checks run, in the same order, and stops at the first failure. Start Docker first, and stop `pnpm dev`, because the browser tests use the same ports.
+
 The first browser run needs `pnpm --filter @unboxtalent/web exec playwright install chromium`.
 
 ## More

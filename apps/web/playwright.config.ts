@@ -41,6 +41,12 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
       },
     },
-    { command: 'pnpm exec next start -p 3000', url: 'http://localhost:3000/robots.txt', timeout: 60_000 },
+    {
+      command: 'pnpm exec next start -p 3000',
+      url: 'http://localhost:3000/robots.txt',
+      timeout: 60_000,
+      // Wins over a local .env, so the tests always see the site as it is without test mode.
+      env: { API_URL: 'http://localhost:4000', TEST_MODE: 'false' },
+    },
   ],
 });

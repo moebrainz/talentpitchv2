@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import pg from 'pg';
 import { TEST_DATABASE_URL } from './env.js';
 
@@ -14,7 +15,9 @@ export default async function setup(): Promise<void> {
   await client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await client.query(`CREATE DATABASE "${name}"`);
   await client.end();
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+  // Started through Node, because Windows cannot start pnpm or prisma without a shell.
+  const prisma = createRequire(import.meta.url).resolve('prisma/build/index.js');
+  execFileSync(process.execPath, [prisma, 'migrate', 'deploy'], {
     env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
     stdio: 'pipe',
   });

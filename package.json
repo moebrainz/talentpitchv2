@@ -17,6 +17,7 @@
     "test": "pnpm --filter @unboxtalent/shared build && pnpm -r test",
     "test:e2e": "pnpm --filter @unboxtalent/web test:e2e",
     "setup:env": "node scripts/setup-env.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm audit --prod --audit-level high && pnpm build && pnpm test:e2e",
     "db:generate": "pnpm --filter @unboxtalent/api db:generate",
     "db:migrate": "pnpm --filter @unboxtalent/api db:migrate",
     "db:deploy": "pnpm --filter @unboxtalent/api db:deploy",

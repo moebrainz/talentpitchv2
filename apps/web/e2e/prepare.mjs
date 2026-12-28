@@ -1,5 +1,7 @@
 // Rebuilds the end-to-end database from the real migrations and fills it with sample data. Runs in apps/api.
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import pg from 'pg';
 
 const url = new URL(process.env.DATABASE_URL);
@@ -12,5 +14,7 @@ await client.connect();
 await client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
 await client.query(`CREATE DATABASE "${name}"`);
 await client.end();
-execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
-execFileSync('node', ['dist/cli/seed-demo.js'], { stdio: 'inherit' });
+// Started through Node, because Windows cannot start pnpm or prisma without a shell.
+const prisma = createRequire(join(process.cwd(), 'package.json')).resolve('prisma/build/index.js');
+execFileSync(process.execPath, [prisma, 'migrate', 'deploy'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['dist/cli/seed-demo.js'], { stdio: 'inherit' });
