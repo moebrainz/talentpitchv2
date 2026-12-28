@@ -5,7 +5,9 @@ const vercelHost =
 
 /** Public address of this site. Vercel supplies its own when SITE_URL is not set. Server only. */
 export const siteUrl =
-  process.env.SITE_URL || (vercelHost ? `https://${vercelHost}` : 'http://localhost:3000');
+  vercelHost && (process.env.SITE_URL ?? 'http://localhost').startsWith('http://localhost')
+    ? `https://${vercelHost}`
+    : process.env.SITE_URL || 'http://localhost:3000';
 
 /** True on a test site: no email is sent, and new accounts work straight away. Server only. */
 export const testMode = process.env.TEST_MODE === 'true';

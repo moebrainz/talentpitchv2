@@ -6,6 +6,7 @@ allowBuilds:
   '@swc/core': true
   prisma: true
   sharp: true
+  esbuild: false
   '@nestjs/core': false
   '@scarf/scarf': false
   unrs-resolver: false

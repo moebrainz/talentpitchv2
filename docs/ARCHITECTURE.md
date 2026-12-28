@@ -39,7 +39,7 @@ On Vercel both run in one project. `vercel.json` sends `/api/v1/*` straight to t
 | Background jobs | Timers inside the API, every hour | `GET /api/v1/jobs/run` once a day, protected by `CRON_SECRET`           |
 | Migrations      | A step of the deploy script       | Part of the API build (`apps/api/vercel-build.mjs`)                     |
 
-Vercel picks the API's start file by name from `apps/api/dist`. Do not add a file called `app.ts`, `index.ts` or `server.ts` directly in `apps/api/src`: it could be started instead of `main.ts`.
+For Vercel, `apps/api/bundle.mjs` packs the API into one file, `dist/main.js`. Vercel's loader cannot `require()` ES modules, which plain Node can and some libraries do. The build then starts that file once and fails if it does not answer.
 
 ## Versions held back
 

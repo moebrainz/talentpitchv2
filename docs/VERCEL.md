@@ -58,6 +58,7 @@ Every deployment, previews included, applies database migrations to the database
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | "DATABASE_URL is missing" in the build    | Do step 5, then redeploy                                                                                       |
 | "Invalid environment configuration"       | The lines below it name each setting to fix, then redeploy                                                     |
+| "did not start" at the end of the build   | The lines above it name the reason. The site that was live before stays up                                     |
 | Every page is a 404                       | Under Settings, check that **Root Directory** is empty and **Framework Preset** is **Services**, then redeploy |
 | Pages open, but nothing loads or signs in | Open `/api/v1/health/ready`, then read the error in the project's **Logs**                                     |
 

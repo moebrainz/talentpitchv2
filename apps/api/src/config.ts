@@ -5,7 +5,7 @@ const optionalString = z.preprocess(blankToUndefined, z.string().optional());
 
 /**
  * Vercel tells the app its own address and gives it no lasting disk, so the settings that follow from that do not
- * have to be entered by hand. Anything that is set explicitly wins.
+ * have to be entered by hand. Values copied from a local .env file, which cannot work there, are replaced.
  */
 function withVercelDefaults(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   if (!env.VERCEL) return env;
@@ -13,10 +13,14 @@ function withVercelDefaults(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     env.VERCEL_ENV === 'production'
       ? env.VERCEL_PROJECT_PRODUCTION_URL
       : (env.VERCEL_BRANCH_URL ?? env.VERCEL_URL);
+  const ownAddress = env.WEB_URL && !env.WEB_URL.startsWith('http://localhost') ? env.WEB_URL : undefined;
+  const ownStorage = env.STORAGE_DRIVER !== 'local' ? env.STORAGE_DRIVER : undefined;
   return {
     ...env,
-    WEB_URL: env.WEB_URL || (host && `https://${host}`),
-    STORAGE_DRIVER: env.STORAGE_DRIVER || 'database',
+    // The build has no NODE_ENV. Without this it would accept settings that the live API then refuses.
+    NODE_ENV: 'production',
+    WEB_URL: ownAddress || (host && `https://${host}`),
+    STORAGE_DRIVER: ownStorage || 'database',
   };
 }
 

@@ -30,12 +30,21 @@ describe('settings', () => {
     );
   });
 
+  it('replaces values copied from a local .env file, and checks the build like the live site', () => {
+    const copied = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3000', STORAGE_DRIVER: 'local' };
+    expect(loadConfig({ ...vercel, ...copied, TEST_MODE: 'true' })).toMatchObject({
+      NODE_ENV: 'production',
+      WEB_URL: 'https://site.example',
+      STORAGE_DRIVER: 'database',
+    });
+    expect(() => loadConfig({ ...vercel, ...copied, TEST_MODE: 'false' })).toThrow('SMTP_URL');
+  });
+
   it('still needs email in production unless test mode is chosen', () => {
     expect(() => loadConfig(vercel)).toThrow('SMTP_URL');
     expect(() => loadConfig({ ...vercel, TEST_MODE: 'true', SMTP_URL: 'smtp://mail' })).toThrow('TEST_MODE');
-    expect(() => loadConfig({ ...vercel, TEST_MODE: 'true', STORAGE_DRIVER: 'local' })).toThrow(
-      'STORAGE_DRIVER',
-    );
+    const server = { ...production, WEB_URL: 'https://site.example', TEST_MODE: 'true' };
+    expect(() => loadConfig({ ...server, STORAGE_DRIVER: 'local' })).toThrow('STORAGE_DRIVER');
   });
 });
 
