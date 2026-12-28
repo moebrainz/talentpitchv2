@@ -1,9 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { TestMessageDto } from '@unboxtalent/shared';
 import { createTransport, type Transporter } from 'nodemailer';
+import { notFound } from '../common/errors.js';
 import { CONFIG, type Config } from '../config.js';
 import { type Db, PrismaService } from '../prisma.js';
 
 const MAX_ATTEMPTS = 6;
+const TEST_MODE_NOTE = 'Not sent: test mode';
 
 /**
  * Messages are written to an outbox, inside the caller's transaction where there is one, and sent by a
@@ -23,10 +26,35 @@ export class EmailService {
 
   async queue(to: string, subject: string, lines: string[], db: Db = this.prisma): Promise<void> {
     const body = [...lines, 'unboxtalent will never ask you for money or for your password.'].join('\n\n');
-    await db.emailOutbox.create({ data: { to, subject, body } });
+    await db.emailOutbox.create({
+      data: {
+        to,
+        subject,
+        body,
+        // Closed from the start, so that adding a mail server later does not send old test messages.
+        ...(this.config.TEST_MODE && { failedAt: new Date(), lastError: TEST_MODE_NOTE }),
+      },
+    });
     if (!this.transport && this.config.NODE_ENV === 'development') {
       this.logger.log(`Email not sent (no SMTP_URL). To: ${to}. Subject: ${subject}\n${body}`);
     }
+  }
+
+  /** The newest messages of a test site, including their one-time links. Closed everywhere else. */
+  async testMailbox(): Promise<TestMessageDto[]> {
+    if (!this.config.TEST_MODE) throw notFound('That page');
+    const rows = await this.prisma.emailOutbox.findMany({
+      where: { lastError: TEST_MODE_NOTE },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return rows.map(({ id, to, subject, body, createdAt }) => ({
+      id,
+      to,
+      subject,
+      body: body ?? '',
+      createdAt: createdAt.toISOString(),
+    }));
   }
 
   async sendDue(limit = 20): Promise<void> {

@@ -41,7 +41,7 @@ export function createAuth(prisma: PrismaService, email: EmailService, config: C
       },
     },
     emailVerification: {
-      sendOnSignUp: true,
+      sendOnSignUp: !config.TEST_MODE,
       expiresIn: DAY,
       sendVerificationEmail: async ({ user, token }) => {
         await email.queue(user.email, 'Confirm your email for unboxtalent', [
@@ -54,6 +54,8 @@ export function createAuth(prisma: PrismaService, email: EmailService, config: C
     databaseHooks: {
       user: {
         create: {
+          // Without email nobody could confirm an address, so a test site counts every new one as confirmed.
+          before: async (user) => ({ data: { ...user, emailVerified: config.TEST_MODE } }),
           after: async (user) => {
             const role = SIGNUP_ROLES.find(
               (candidate) => candidate === (user as { signupRole?: string }).signupRole,

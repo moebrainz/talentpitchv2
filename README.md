@@ -1,8 +1,10 @@
-# unboxtalent
+# unboxtalent v2
 
 A talent discovery platform for African athletes and verified scouts. Football comes first, with basketball on the same foundation. Athletes build a career profile, administrators check it, and verified scouts can search, shortlist, compare and ask for contact. Athletes under 18 are protected by guardian consent throughout.
 
 The product brief is in [docs/PRD.md](docs/PRD.md).
+
+To put it online for testing, follow [docs/VERCEL.md](docs/VERCEL.md).
 
 ## Run it on your computer
 
@@ -50,6 +52,7 @@ The first browser run needs `pnpm --filter @unboxtalent/web exec playwright inst
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Permissions and safeguarding rules](docs/PERMISSIONS.md)
+- [Test site on Vercel](docs/VERCEL.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Runbooks](docs/RUNBOOKS.md)
 - [Release review: findings and open decisions](docs/RELEASE_REVIEW.md)

@@ -1013,6 +1013,16 @@ model EmailOutbox {
   @@map("email_outbox")
 }
 
+/// Uploaded files, only used when STORAGE_DRIVER is "database".
+model StoredFile {
+  key       String   @id
+  body      Bytes
+  mimeType  String
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@map("stored_files")
+}
+
 model SiteSetting {
   key       String   @id
   value     Json

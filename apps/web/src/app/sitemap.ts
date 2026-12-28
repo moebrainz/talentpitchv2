@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/site';
 
 // The address is only known when the server runs, not when the image is built.
 export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const site = process.env.SITE_URL ?? 'http://localhost:3000';
   return [
     '',
     '/football',
@@ -16,5 +16,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/safeguarding',
     '/privacy',
     '/terms',
-  ].map((path) => ({ url: site + path }));
+  ].map((path) => ({ url: siteUrl + path }));
 }

@@ -2,6 +2,7 @@ import type { AdminPermission } from '@unboxtalent/shared';
 import type { ReactNode } from 'react';
 import { can, requireAdmin } from '@/features/admin/access';
 import { Portal } from '@/features/site/portal';
+import { testMode } from '@/lib/site';
 
 const SECTIONS: { href: string; label: string; needs?: AdminPermission[] }[] = [
   { href: '/admin', label: 'Overview' },
@@ -15,6 +16,7 @@ const SECTIONS: { href: string; label: string; needs?: AdminPermission[] }[] = [
   { href: '/admin/reference', label: 'Reference data', needs: ['SUPPORT'] },
   { href: '/admin/audit-logs', label: 'Audit log', needs: ['SUPER'] },
   { href: '/admin/settings', label: 'Settings', needs: ['SUPER'] },
+  ...(testMode ? [{ href: '/admin/test-mailbox', label: 'Test mailbox', needs: ['SUPER' as const] }] : []),
 ];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

@@ -38,6 +38,7 @@ import { CurrentUser, Permissions } from '../auth/decorators.js';
 import { ZBody, ZQuery } from '../common/zod.js';
 import { MediaModule } from '../media/media.module.js';
 import type { SessionUser } from '../platform/access.service.js';
+import { EmailService } from '../platform/email.service.js';
 import { SettingsService } from '../platform/settings.service.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { ReportsService } from '../reports/reports.service.js';
@@ -65,6 +66,7 @@ export class AdminController {
     private readonly verification: VerificationService,
     private readonly reports: ReportsService,
     private readonly settings: SettingsService,
+    private readonly email: EmailService,
   ) {}
 
   @Get('overview')
@@ -229,6 +231,12 @@ export class AdminController {
   @Permissions('SUPER')
   audit(@ZQuery(adminAuditQuery) query: z.infer<typeof adminAuditQuery>) {
     return this.admin.auditLog(query);
+  }
+
+  @Get('test-mailbox')
+  @Permissions('SUPER')
+  testMailbox() {
+    return this.email.testMailbox();
   }
 
   @Get('analytics')

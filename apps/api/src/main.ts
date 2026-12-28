@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import * as Sentry from '@sentry/node';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { loadConfig } from './config.js';
 
 const config = loadConfig();

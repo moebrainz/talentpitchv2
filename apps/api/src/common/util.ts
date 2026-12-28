@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomInt } from 'node:crypto';
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Paged } from '@unboxtalent/shared';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -13,6 +13,10 @@ export function publicId(prefix: 'UT' | 'SC'): string {
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 export const hmac = (secret: string, value: string) =>
   createHmac('sha256', secret).update(value).digest('base64url');
+
+/** Compares secrets without revealing, through timing, how much of a guess was right. */
+export const sameText = (expected: string, given: string) =>
+  timingSafeEqual(Buffer.from(sha256(expected)), Buffer.from(sha256(given)));
 
 export const normalizeName = (value: string) =>
   value

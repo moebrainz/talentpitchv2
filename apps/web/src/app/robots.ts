@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl, testMode } from '@/lib/site';
 
 // The address is only known when the server runs, not when the image is built.
 export const dynamic = 'force-dynamic';
 
 export default function robots(): MetadataRoute.Robots {
-  const site = process.env.SITE_URL ?? 'http://localhost:3000';
+  if (testMode) return { rules: { userAgent: '*', disallow: '/' } };
   return {
     rules: {
       userAgent: '*',
@@ -21,6 +22,6 @@ export default function robots(): MetadataRoute.Robots {
         '/dashboard',
       ],
     },
-    sitemap: `${site}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

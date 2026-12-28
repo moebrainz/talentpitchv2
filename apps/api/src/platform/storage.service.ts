@@ -1,12 +1,12 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable } from '@nestjs/common';
 import { notFound } from '../common/errors.js';
-import { hmac } from '../common/util.js';
+import { hmac, sameText } from '../common/util.js';
 import { CONFIG, type Config } from '../config.js';
+import { PrismaService } from '../prisma.js';
 
 const HOUR = 3600;
 
@@ -16,7 +16,10 @@ export class StorageService {
   private readonly s3?: S3Client;
   private readonly root: string;
 
-  constructor(@Inject(CONFIG) private readonly config: Config) {
+  constructor(
+    @Inject(CONFIG) private readonly config: Config,
+    private readonly prisma: PrismaService,
+  ) {
     this.root = resolve(config.LOCAL_STORAGE_DIR);
     if (config.STORAGE_DRIVER === 's3') {
       this.s3 = new S3Client({
@@ -44,6 +47,11 @@ export class StorageService {
       );
       return;
     }
+    if (this.config.STORAGE_DRIVER === 'database') {
+      const data = { body: new Uint8Array(body), mimeType };
+      await this.prisma.storedFile.upsert({ where: { key }, create: { key, ...data }, update: data });
+      return;
+    }
     const path = this.localPath(key);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, body);
@@ -53,6 +61,8 @@ export class StorageService {
     for (const key of keys) {
       if (!key) continue;
       if (this.s3) await this.s3.send(new DeleteObjectCommand({ Bucket: this.config.S3_BUCKET, Key: key }));
+      else if (this.config.STORAGE_DRIVER === 'database')
+        await this.prisma.storedFile.deleteMany({ where: { key } });
       else await rm(this.localPath(key), { force: true });
     }
   }
@@ -71,10 +81,13 @@ export class StorageService {
   }
 
   async readSigned(key: string, expires: number, signature: string): Promise<Buffer> {
-    const expected = Buffer.from(this.sign(key, expires));
-    const given = Buffer.from(signature);
-    const valid = expected.length === given.length && timingSafeEqual(expected, given);
+    const valid = sameText(this.sign(key, expires), signature);
     if (this.s3 || !valid || expires * 1000 < Date.now()) throw notFound('That file');
+    if (this.config.STORAGE_DRIVER === 'database') {
+      const file = await this.prisma.storedFile.findUnique({ where: { key } });
+      if (!file) throw notFound('That file');
+      return Buffer.from(file.body);
+    }
     return readFile(this.localPath(key)).catch(() => {
       throw notFound('That file');
     });

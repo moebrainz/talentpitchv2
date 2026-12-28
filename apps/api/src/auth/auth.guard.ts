@@ -73,9 +73,10 @@ export class AuthGuard implements CanActivate {
   private assertSameOrigin(request: AuthedRequest): void {
     const origin = request.headers.origin;
     const site = request.headers['sec-fetch-site'];
-    const allowed = origin
-      ? origin === this.config.WEB_URL
-      : !site || site === 'same-origin' || site === 'none';
+    // Pages cannot set Sec-Fetch-Site themselves. Relying on it lets the site work on every address it is
+    // reached at, such as the extra ones Vercel gives each deployment.
+    const allowed =
+      site === 'same-origin' || (origin ? origin === this.config.WEB_URL : !site || site === 'none');
     if (!allowed) throw forbidden('This request came from another site.', 'CROSS_SITE');
   }
 

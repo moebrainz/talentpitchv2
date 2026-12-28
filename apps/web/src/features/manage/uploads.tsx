@@ -210,12 +210,18 @@ export function EvidenceUpload({ label, hint }: { label: string; hint: string })
   async function add(file: File | undefined) {
     if (!file) return;
     setError('');
-    if (file.size > MAX_DOCUMENT_BYTES)
-      return setError(`Choose a file smaller than ${megabytes(MAX_DOCUMENT_BYTES)} MB.`);
     setPercent(0);
     try {
+      // Phone photos of documents are often too big to send as they are. The server keeps 2400 pixels.
+      const small = file.type.startsWith('image/') ? await shrinkImage(file, 2400) : file;
+      if (small.size > MAX_DOCUMENT_BYTES)
+        throw new RequestError({
+          statusCode: 413,
+          code: 'TOO_LARGE',
+          message: `This file is larger than ${megabytes(MAX_DOCUMENT_BYTES)} MB.`,
+        });
       const form = new FormData();
-      form.set('file', file, file.name);
+      form.set('file', small, file.name);
       const saved = await upload<{ id: string; name: string }>('/media/evidence', form, setPercent);
       setFiles((before) => [...before, saved]);
     } catch (problem) {
@@ -232,7 +238,7 @@ export function EvidenceUpload({ label, hint }: { label: string; hint: string })
         {label}
       </label>
       <p id={`${id}-hint`} className="mb-2 text-sm text-muted">
-        {hint} PDF, JPEG, PNG or WebP, up to {megabytes(MAX_DOCUMENT_BYTES)} MB each.
+        {hint} PDF, JPEG, PNG or WebP. PDFs can be up to {megabytes(MAX_DOCUMENT_BYTES)} MB.
       </p>
       {files.length > 0 && (
         <ul className="mb-2 space-y-1">

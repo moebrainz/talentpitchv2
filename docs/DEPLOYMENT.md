@@ -1,5 +1,7 @@
 # Deployment
 
+This is for a server of your own, such as a VPS. For a test site on Vercel, see [VERCEL.md](VERCEL.md).
+
 Local, staging and production are separate: each has its own server, database, storage bucket, secrets and email sender. Never copy production data to another environment.
 
 The files in `deploy/` run one environment on one server with Docker, with a managed PostgreSQL 16 database and S3-compatible storage outside it. No hosting provider has been chosen, so anything that can run two containers behind HTTPS also works.

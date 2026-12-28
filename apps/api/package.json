@@ -15,6 +15,7 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "build:vercel": "node vercel-build.mjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

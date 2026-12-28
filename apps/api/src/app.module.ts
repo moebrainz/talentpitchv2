@@ -15,6 +15,7 @@ import { LimitGuard, throttlerOptions } from './common/limits.js';
 import { loadConfig } from './config.js';
 import { ConnectionsModule } from './connections/connections.module.js';
 import { GuardiansModule } from './guardians/guardians.module.js';
+import { JobsController } from './jobs/jobs.controller.js';
 import { JobsService } from './jobs/jobs.service.js';
 import { MediaModule } from './media/media.module.js';
 import { PlatformModule } from './platform/platform.module.js';
@@ -65,7 +66,8 @@ class HealthController {
       }),
     }),
     ThrottlerModule.forRoot(throttlerOptions),
-    ScheduleModule.forRoot(),
+    // Vercel only runs code while it answers a request, so timers are left out there. See JobsController.
+    ScheduleModule.forRoot({ cronJobs: !process.env.VERCEL, intervals: !process.env.VERCEL }),
     PlatformModule,
     AuthModule,
     ReferenceModule,
@@ -78,7 +80,7 @@ class HealthController {
     ReportsModule,
     AdminModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, JobsController],
   providers: [
     JobsService,
     { provide: APP_FILTER, useClass: ErrorFilter },

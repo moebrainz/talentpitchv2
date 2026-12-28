@@ -82,7 +82,7 @@ export class MediaController {
     return OK;
   }
 
-  /** Development only. In production, signed links point straight at object storage. */
+  /** For files kept on disk or in the database. With s3, signed links point straight at object storage. */
   @Get('files/*path')
   @Public()
   @ApiExcludeEndpoint()

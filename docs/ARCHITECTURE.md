@@ -8,6 +8,8 @@ browser ── proxy (HTTPS) ── web (Next.js) ── api (NestJS) ── Pos
 
 The browser only talks to the web address. The web server passes `/api/v1/*` on to the API, so session cookies stay first-party and the API does not need to be public.
 
+On Vercel both run in one project. `vercel.json` sends `/api/v1/*` straight to the API and everything else to the site, and the site's own server reaches the API over a private address. See [VERCEL.md](VERCEL.md).
+
 ## Where things are decided
 
 - **Who can see or manage an athlete:** `apps/api/src/platform/access.service.ts`. Every search, list and profile read uses its filter. Screens hide what a person cannot use, but only the API enforces it.
@@ -27,6 +29,17 @@ The browser only talks to the web address. The web server passes `/api/v1/*` on 
 | Photos are re-encoded                         | Removes location data and anything hidden in the file.                                                                                                                               |
 | Highlights are links                          | YouTube and Vimeo only. Video hosting was left out of the first version.                                                                                                             |
 | Pages are never cached between people         | What a page shows depends on who is asking.                                                                                                                                          |
+
+## What differs between hosts
+
+| Part            | Ordinary server                   | Vercel test site                                                        |
+| --------------- | --------------------------------- | ----------------------------------------------------------------------- |
+| Uploaded files  | S3-compatible storage             | The `stored_files` table (`STORAGE_DRIVER=database`), or S3 when set    |
+| Email           | SMTP, sent every 5 seconds        | Not sent (`TEST_MODE`). Super administrators read it under Test mailbox |
+| Background jobs | Timers inside the API, every hour | `GET /api/v1/jobs/run` once a day, protected by `CRON_SECRET`           |
+| Migrations      | A step of the deploy script       | Part of the API build (`apps/api/vercel-build.mjs`)                     |
+
+Vercel picks the API's start file by name from `apps/api/dist`. Do not add a file called `app.ts`, `index.ts` or `server.ts` directly in `apps/api/src`: it could be started instead of `main.ts`.
 
 ## Versions held back
 

@@ -442,6 +442,13 @@ export interface AuditLogDto {
   entityId: string;
   metadata: Record<string, unknown>;
 }
+export interface TestMessageDto {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  createdAt: string;
+}
 export interface AdminAnalyticsDto {
   days: number;
   registrations: { date: string; athletes: number; scouts: number; guardians: number }[];

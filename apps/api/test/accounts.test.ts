@@ -86,6 +86,8 @@ describe('accounts', () => {
     expect((await send({ origin: 'https://evil.example' })).status).toBe(403);
     expect((await send({ 'sec-fetch-site': 'cross-site' })).status).toBe(403);
     expect((await send({ origin: 'http://localhost:3000' })).status).toBe(200);
+    const otherAddress = { origin: 'https://deployment.example', 'sec-fetch-site': 'same-origin' };
+    expect((await send(otherAddress)).status).toBe(200);
   });
 
   it('hides everything on a deletion request, then erases it after the grace period', async () => {

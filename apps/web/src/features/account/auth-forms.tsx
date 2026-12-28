@@ -16,8 +16,34 @@ const ROLE_HINTS: Partial<Record<Role, string>> = {
 };
 const textLink = 'font-semibold text-pitch-700 underline underline-offset-4';
 
-export function SignUpForm({ role, email, next }: { role?: string; email?: string; next?: string }) {
+export function SignUpForm({
+  role,
+  email,
+  next,
+  testMode,
+}: {
+  role?: string;
+  email?: string;
+  next?: string;
+  testMode: boolean;
+}) {
   const [sentTo, setSentTo] = useState<string>();
+  if (sentTo && testMode) {
+    return (
+      <Alert
+        tone="good"
+        title="Your account is ready"
+        action={
+          <ButtonLink href={next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in'}>
+            Sign in
+          </ButtonLink>
+        }
+      >
+        This is a test site, so there is no email to confirm. If you already had an account with {sentTo},
+        your old password still applies.
+      </Alert>
+    );
+  }
   if (sentTo) {
     return (
       <div className="space-y-5">
@@ -183,12 +209,14 @@ function SignInFields({
   );
 }
 
-export function ForgotForm() {
+export function ForgotForm({ testMode }: { testMode: boolean }) {
   const [done, setDone] = useState(false);
   if (done)
     return (
       <Alert tone="good" title="Check your email">
-        If an account uses that address, we have sent a link to choose a new password.
+        {testMode
+          ? 'This test site sends no email. If an account uses that address, an administrator can open the link under Test mailbox.'
+          : 'If an account uses that address, we have sent a link to choose a new password.'}
       </Alert>
     );
   return (

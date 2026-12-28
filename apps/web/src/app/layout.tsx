@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { Footer, Header } from '@/features/site/header';
 import { getMe, getReference } from '@/lib/api-server';
+import { siteUrl, testMode } from '@/lib/site';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: { default: 'unboxtalent: African football and basketball talent', template: '%s | unboxtalent' },
   description:
     'Structured, evidence-backed football and basketball profiles for African athletes, open to verified scouts.',
@@ -19,6 +20,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en-NG">
       <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
+        {testMode && (
+          <p className="bg-ink px-4 py-2 text-center text-sm font-medium text-white">
+            Test site. Use invented people only, never real players or documents.
+          </p>
+        )}
         {reference?.announcement && (
           <p className="bg-court-100 px-4 py-2 text-center font-medium text-ink">{reference.announcement}</p>
         )}

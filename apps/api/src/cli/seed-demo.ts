@@ -228,8 +228,9 @@ const SAMPLES: Sample[] = [
   }),
 ];
 
-if (loadConfig().NODE_ENV === 'production') {
-  console.error('Sample data is not allowed in production.');
+const config = loadConfig();
+if (config.NODE_ENV === 'production' && !config.TEST_MODE) {
+  console.error('Sample data is not allowed in production, unless TEST_MODE is true.');
   process.exit(1);
 }
 

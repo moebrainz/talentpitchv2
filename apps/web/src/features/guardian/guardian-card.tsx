@@ -4,6 +4,7 @@ import {
   type GuardianLinkDto,
 } from '@unboxtalent/shared';
 import { Badge, Card, CardTitle, Facts } from '@/components/ui/basics';
+import { testMode } from '@/lib/site';
 import { InviteGuardianForm } from './guardian-forms';
 
 export function GuardianCard({ guardian }: { guardian: GuardianLinkDto | null }) {
@@ -44,6 +45,11 @@ export function GuardianCard({ guardian }: { guardian: GuardianLinkDto | null })
               : []),
           ]}
         />
+      )}
+      {status === 'PENDING' && testMode && (
+        <p className="mt-4 max-w-prose text-muted">
+          This test site sends no email. An administrator can open the invitation under Test mailbox.
+        </p>
       )}
       {status === 'PENDING' ? (
         <details className="mt-5">

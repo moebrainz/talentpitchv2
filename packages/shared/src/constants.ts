@@ -292,8 +292,9 @@ export const MODERATION_STATE_LABELS: Record<ModerationState, string> = {
 export const VIDEO_PROVIDERS = ['YOUTUBE', 'VIMEO'] as const;
 export type VideoProvider = (typeof VIDEO_PROVIDERS)[number];
 
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+/** Vercel refuses requests over 4.5 MB before they reach the API, so both limits stay below that. */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DOCUMENT_MIME_TYPES = ['application/pdf', ...IMAGE_MIME_TYPES] as const;
 

@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '**/dist',
       '**/.next',
+      '**/.vercel',
       '**/generated',
       '**/next-env.d.ts',
       '**/test-results',

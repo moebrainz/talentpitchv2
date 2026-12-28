@@ -9,7 +9,9 @@ const config: NextConfig = {
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   // The browser only ever talks to this origin, so session cookies stay first-party.
-  rewrites: async () => [{ source: '/api/v1/:path*', destination: `${api}/api/v1/:path*` }],
+  // On Vercel, vercel.json sends these requests to the API before they get here.
+  rewrites: async () =>
+    process.env.VERCEL ? [] : [{ source: '/api/v1/:path*', destination: `${api}/api/v1/:path*` }],
   headers: async () => [
     {
       source: '/:path*',
