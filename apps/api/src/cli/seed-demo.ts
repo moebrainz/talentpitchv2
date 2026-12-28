@@ -5,9 +5,9 @@ import { AGE_BAND_RANGES, CONSENT_VERSION, latestBirthDateForAge } from '@unboxt
 import { AthletesService } from '../athletes/athletes.service.js';
 import { AUTH, type Auth } from '../auth/better-auth.js';
 import { daysFromNow, normalizeName, publicId } from '../common/util.js';
-import { loadConfig } from '../config.js';
+import { CONFIG, type Config } from '../config.js';
 import { PrismaService } from '../prisma.js';
-import { withApp } from './context.js';
+import { SetupError, withApp } from './context.js';
 import { seedReference } from './seed-reference.js';
 
 /**
@@ -228,23 +228,33 @@ const SAMPLES: Sample[] = [
   }),
 ];
 
-const config = loadConfig();
-if (config.NODE_ENV === 'production' && !config.TEST_MODE) {
-  console.error('Sample data is not allowed in production, unless TEST_MODE is true.');
-  process.exit(1);
-}
-
 await withApp(async (app) => {
+  const config = app.get<Config>(CONFIG);
+  if (config.NODE_ENV === 'production' && !config.TEST_MODE)
+    throw new SetupError('Sample data is not allowed in production, unless TEST_MODE is true.');
   const prisma = app.get(PrismaService);
   const auth = app.get<Auth>(AUTH);
   const athletes = app.get(AthletesService);
   await seedReference(prisma);
-  if (await prisma.athlete.count({ where: { isSample: true } })) {
+  // Every step below can be repeated, so a run that was interrupted is finished by the next one.
+  if ((await prisma.athlete.count({ where: { isSample: true } })) >= SAMPLES.length) {
     console.log('Sample data is already there.');
     return;
   }
   const password = process.env.DEMO_PASSWORD ?? randomBytes(9).toString('base64url');
+  const passwordHash = await (await auth.$context).password.hash(password);
   const account = async (name: string, email: string, role: Role) => {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      // Left by an earlier run, or registered by somebody else. Either way only this password may open it.
+      await prisma.account.updateMany({
+        where: { userId: existing.id, providerId: 'credential' },
+        data: { password: passwordHash },
+      });
+      await prisma.session.deleteMany({ where: { userId: existing.id } });
+      await prisma.userRole.createMany({ data: [{ userId: existing.id, role }], skipDuplicates: true });
+      return prisma.user.update({ where: { email }, data: { emailVerified: true } });
+    }
     await auth.api.signUpEmail({ body: { name, email, password, signupRole: role } });
     await prisma.emailOutbox.deleteMany({ where: { to: email } });
     return prisma.user.update({ where: { email }, data: { emailVerified: true } });
@@ -261,12 +271,19 @@ await withApp(async (app) => {
   const admin = await account('Sample Administrator', 'admin@example.com', 'ATHLETE');
   await prisma.userRole.deleteMany({ where: { userId: admin.id } });
   await prisma.userRole.create({ data: { userId: admin.id, role: 'ADMIN' } });
-  await prisma.adminGrant.create({ data: { userId: admin.id, permission: 'SUPER' } });
+  await prisma.adminGrant.createMany({
+    data: [{ userId: admin.id, permission: 'SUPER' }],
+    skipDuplicates: true,
+  });
   const guardian = await account('Sample Guardian', 'guardian@example.com', 'GUARDIAN');
 
   const scoutUser = await account('Sample Scout', 'scout@example.com', 'SCOUT');
-  const organisation = await prisma.organisation.create({
-    data: {
+  const organisation = await prisma.organisation.upsert({
+    where: {
+      countryId_normalizedName: { countryId: nigeria.id, normalizedName: 'sample scouting network' },
+    },
+    update: {},
+    create: {
       name: 'Sample Scouting Network',
       normalizedName: 'sample scouting network',
       type: 'AGENCY',
@@ -274,8 +291,10 @@ await withApp(async (app) => {
       verification: 'VERIFIED',
     },
   });
-  await prisma.scoutProfile.create({
-    data: {
+  await prisma.scoutProfile.upsert({
+    where: { userId: scoutUser.id },
+    update: {},
+    create: {
       publicId: publicId('SC'),
       userId: scoutUser.id,
       fullName: 'Sample Scout',
@@ -295,6 +314,7 @@ await withApp(async (app) => {
       index === 0 ? 'player@example.com' : `player${index + 1}@example.com`,
       'ATHLETE',
     );
+    if (await prisma.athlete.count({ where: { userId: user.id } })) continue;
     const { min } = AGE_BAND_RANGES[sample.band];
     const minor = sample.band === 'U17';
     // Under-20 samples are 18 or 19, so only the one meant to show the guardian journey is under age.
